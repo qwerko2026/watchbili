@@ -4,6 +4,10 @@
 
 > 本项目是独立开发的第三方客户端，**不是** B 站官方安装包，也不包含或修改任何官方 APK。应用仅调用哔哩哔哩公开 Web 接口，供个人学习与自用。
 
+## 下载
+
+- [WatchBili v1.5.4 APK](https://github.com/qwerko2026/watchbili/releases/download/v1.5.4/WatchBili-1.5.4.apk)
+
 ## 功能
 
 - 首页推荐信息流：热门分页、已看过滤、每次进入换一批
