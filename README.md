@@ -6,20 +6,24 @@
 
 ## 下载
 
-- [WatchBili v1.5.4 APK](https://github.com/qwerko2026/watchbili/releases/download/v1.5.4/WatchBili-1.5.4.apk)
+- [WatchBili v1.6.0 APK](https://github.com/qwerko2026/watchbili/releases/download/v1.6.0/WatchBili-1.6.0.apk)
 
 ## 功能
 
 - 首页推荐信息流：热门分页、已看过滤、每次进入换一批
 - 搜索：热门搜索词、搜索历史、WBI / 聚合 / 客户端接口多级兜底
 - 视频详情：封面、播放量、弹幕数、UP 主、简介、相关推荐、评论
+- UP 主主页：头像、签名、粉丝数、投稿视频分页加载，点击 UP 主即可进入
 - 分P 与合集：完整列表页、点击播放、列表内连续播放
 - 播放器：进度拖动、音量、倍速、清晰度切换、弹幕开关、画面适应/裁切
+- 网络自适应：WiFi 默认 480P，移动网络默认 360P，连续缓冲自动降档
+- 智能预加载：分页预加载、下一集播放地址预取
+- 后台释放：切到后台暂停并释放播放器与音频焦点，返回时恢复进度
 - 历史记录续播、稍后再看、收藏夹
 - 账号：扫码登录、Cookie 本地保存
 - 手表表冠滚轮：可开关、小步平滑滚动
 - 全量刷新：重建页面并清空封面缓存
-- 本地缓存上限：内存 10 MB、磁盘 12 MB，不缓存视频文件
+- 缓存：分页数据短期缓存、播放地址 10 分钟缓存、封面内存/磁盘缓存，不缓存视频文件
 
 ## 构建
 
@@ -68,7 +72,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 在手表开发者模式中开启 ADB 调试，通过 USB 或无线 ADB 安装：
 
 ```bash
-adb install -r WatchBili-1.5.4.apk
+adb install -r WatchBili-1.6.0.apk
 ```
 
 ## 已知限制

@@ -11,6 +11,7 @@ public class Video {
     public String cover = "";
     public String desc = "";
     public String up = "";
+    public long mid = 0;
     public String upFace = "";
     public int durationSec = 0;
     public long view = 0;

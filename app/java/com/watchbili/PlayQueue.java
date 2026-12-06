@@ -43,4 +43,10 @@ public final class PlayQueue {
         index++;
         return items.get(index);
     }
+
+    /** 下一个视频（预加载用，不移动队列）。 */
+    public static synchronized Video peekNext() {
+        int i = index + 1;
+        return i >= 0 && i < items.size() ? items.get(i) : null;
+    }
 }

@@ -10,6 +10,8 @@ import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.PlaybackParams;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -81,6 +83,11 @@ public class PlayerActivity extends Activity {
     private float speed = 1f;
     private int vw = 0;
     private int vh = 0;
+    private int savedPos = 0;
+    private boolean resumeAfterBg = false;
+    private boolean releasedBg = false;
+    private boolean buffering = false;
+    private String prefetchKey = "";
 
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -97,7 +104,23 @@ public class PlayerActivity extends Activity {
         @Override
         public void run() {
             updateProgress();
+            maybePrefetchNext();
             ui.postDelayed(this, 250);
+        }
+    };
+
+    private final Runnable bufferWatch = new Runnable() {
+        @Override
+        public void run() {
+            if (!buffering || !prepared || mp == null) return;
+            try {
+                if (!mp.isPlaying() || quality < 32) return;
+            } catch (Exception e) {
+                return;
+            }
+            // 连续缓冲超过 4 秒，自动降到 360P
+            switchQuality(16);
+            U.toast(PlayerActivity.this, "网络较慢，已自动切换 360P");
         }
     };
 
@@ -132,7 +155,11 @@ public class PlayerActivity extends Activity {
         if (title == null) title = "";
 
         prefs = getSharedPreferences("watchbili_player", MODE_PRIVATE);
-        quality = prefs.getInt("qn", 32) == 16 ? 16 : 32;
+        quality = prefs.getInt("qn", 0);
+        if (quality != 16 && quality != 32) {
+            // 首次播放：WiFi 下 480P，移动网络下 360P，降低流量
+            quality = isWifi() ? 32 : 16;
+        }
         speed = prefs.getFloat("speed", 1f);
         speedIndex = 0;
         for (int i = 0; i < SPEEDS.length; i++) {
@@ -525,6 +552,7 @@ public class PlayerActivity extends Activity {
         autoPlay = true;
         prepared = false;
         mediaAttempts = 0;
+        prefetchKey = "";
         backups.clear();
         danmakuView.setData(new ArrayList<Danmaku>());
         danmakuView.setPosition(0, false);
@@ -659,9 +687,14 @@ public class PlayerActivity extends Activity {
                 public boolean onInfo(MediaPlayer mediaPlayer, int what, int extra) {
                     if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
                         bufferTv.setVisibility(View.VISIBLE);
+                        buffering = true;
+                        ui.removeCallbacks(bufferWatch);
+                        ui.postDelayed(bufferWatch, 4000);
                     } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END
                             || what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
                         bufferTv.setVisibility(View.GONE);
+                        buffering = false;
+                        ui.removeCallbacks(bufferWatch);
                     }
                     return false;
                 }
@@ -844,6 +877,8 @@ public class PlayerActivity extends Activity {
 
     private void releasePlayer() {
         ui.removeCallbacks(ticker);
+        ui.removeCallbacks(bufferWatch);
+        buffering = false;
         if (mp != null) {
             try {
                 mp.reset();
@@ -853,6 +888,33 @@ public class PlayerActivity extends Activity {
             mp = null;
         }
         prepared = false;
+    }
+
+    private boolean isWifi() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected() && ni.getType() == ConnectivityManager.TYPE_WIFI;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** 播放到 80% 时预取下一集的播放地址，切集更快。 */
+    private void maybePrefetchNext() {
+        if (!prepared || mp == null || !PlayQueue.hasNext()) return;
+        try {
+            int dur = mp.getDuration();
+            int pos = mp.getCurrentPosition();
+            if (dur <= 0 || pos < dur * 0.8f) return;
+            Video next = PlayQueue.peekNext();
+            if (next == null || next.bvid == null || next.bvid.isEmpty() || next.cid <= 0) return;
+            String key = next.bvid + ":" + next.cid;
+            if (key.equals(prefetchKey)) return;
+            prefetchKey = key;
+            Api.prefetchPlay(this, next.bvid, next.cid, quality);
+        } catch (Exception ignored) {
+        }
     }
 
     private void requestFocus() {
@@ -878,15 +940,59 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (mp != null && mp.isPlaying()) {
-            mp.pause();
+        boolean wasPlaying = false;
+        if (mp != null) {
+            try {
+                if (prepared) savedPos = mp.getCurrentPosition();
+                wasPlaying = mp.isPlaying();
+            } catch (Exception ignored) {
+            }
+        }
+        resumeAfterBg = wasPlaying;
+        if (wasPlaying) {
+            try {
+                mp.pause();
+            } catch (Exception ignored) {
+            }
         }
         updatePlayButton();
         showControls(true);
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        if (prepared && mp != null) {
+            try {
+                savedPos = mp.getCurrentPosition();
+            } catch (Exception ignored) {
+            }
+        }
+        // 退到后台立即释放播放器与音频焦点，避免后台占用内存/电量
+        releasePlayer();
+        if (focusRequest != null) {
+            try {
+                am.abandonAudioFocusRequest(focusRequest);
+            } catch (Exception ignored) {
+            }
+        }
+        releasedBg = true;
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (releasedBg) {
+            releasedBg = false;
+            startMs = savedPos;
+            autoPlay = resumeAfterBg;
+            if (bvid != null && !bvid.isEmpty()) resolve();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
+        releasedBg = false;
         ui.removeCallbacksAndMessages(null);
         danmakuView.setPosition(0, false);
         releasePlayer();

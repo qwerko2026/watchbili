@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
     private static final int K_FAV = 2;
     private static final int K_SEARCH = 3;
     private static final int K_LATER = 4;
+    private static final int K_USER = 5;
 
     private FrameLayout content;
     private LinearLayout topBar;
@@ -660,6 +661,18 @@ public class MainActivity extends Activity {
         unlp.leftMargin = U.px(this, 10);
         upRow.addView(upName, unlp);
 
+        TextView upMore = U.text(this, "›", 28, U.SUB, false);
+        upRow.addView(upMore, new LinearLayout.LayoutParams(WRAP, WRAP));
+
+        upRow.setBackground(U.round(this, 0x00000000, 12));
+        U.pressable(upRow);
+        upRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openUser(String.valueOf(d.mid), d.up, d.upFace);
+            }
+        });
+
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(MATCH, U.px(this, 64));
@@ -794,6 +807,142 @@ public class MainActivity extends Activity {
                 commentBox.addView(U.text(MainActivity.this, "评论加载失败", 20, U.SUB, false));
             }
         });
+    }
+
+    // ---------------- UP主主页 ----------------
+
+    private void openUser(String mid, String name, String face) {
+        long id;
+        try {
+            id = Long.parseLong(mid == null ? "" : mid);
+        } catch (Exception e) {
+            id = 0;
+        }
+        if (id <= 0) {
+            U.toast(this, "该视频没有可用的UP主信息");
+            return;
+        }
+        final String m = String.valueOf(id);
+        final String n = name == null ? "" : name;
+        final String f = face == null ? "" : face;
+        push(buildUserPage(m, n, f), n.isEmpty() ? "UP主主页" : n, new Runnable() {
+            @Override
+            public void run() {
+                replaceTop(buildUserPage(m, n, f));
+            }
+        });
+    }
+
+    private View buildUserPage(final String mid, final String name, final String face) {
+        final ListView lv = pushedList();
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(U.px(this, 22), U.px(this, 8), U.px(this, 22), U.px(this, 10));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+        FrameLayout avatarBox = new FrameLayout(this);
+        avatarBox.setBackground(U.oval(this, U.CARD2));
+        avatarBox.setClipToOutline(true);
+        ImageView avatar = new ImageView(this);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatarBox.addView(avatar, new FrameLayout.LayoutParams(MATCH, MATCH));
+        row.addView(avatarBox, new LinearLayout.LayoutParams(U.px(this, 66), U.px(this, 66)));
+        if (face != null && !face.isEmpty()) ImageLoader.load(this, avatar, face);
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        ilp.leftMargin = U.px(this, 12);
+        row.addView(info, ilp);
+
+        final TextView userName = U.text(this, name.isEmpty() ? "UP主" : name, 25, U.TXT, true);
+        userName.setSingleLine(true);
+        userName.setEllipsize(TextUtils.TruncateAt.END);
+        info.addView(userName, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+        final TextView sign = U.text(this, "加载主页信息…", 18, U.SUB, false);
+        sign.setMaxLines(2);
+        sign.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        slp.topMargin = U.px(this, 4);
+        info.addView(sign, slp);
+
+        final TextView userMeta = U.text(this, "", 17, U.SUB, false);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        mlp.topMargin = U.px(this, 4);
+        info.addView(userMeta, mlp);
+
+        TextView section = U.text(this, "TA 的视频", 23, U.TXT, true);
+        LinearLayout.LayoutParams sec = new LinearLayout.LayoutParams(MATCH, WRAP);
+        sec.topMargin = U.px(this, 14);
+        header.addView(section, sec);
+
+        lv.addHeaderView(header, null, false);
+
+        final TextView footer = newFooter();
+        footer.setVisibility(View.GONE);
+        lv.addFooterView(footer, null, false);
+
+        final FeedAdapter ad = new FeedAdapter(K_USER, Long.parseLong(mid), "", false, footer);
+        lv.setAdapter(ad);
+        lv.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                int p = position - lv.getHeaderViewsCount();
+                if (p >= 0 && p < ad.items.size()) {
+                    PlayQueue.set(ad.items, p);
+                    openDetail(ad.items.get(p));
+                }
+            }
+        });
+        lv.setOnScrollListener(new AbsListView.OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(AbsListView view, int scrollState) {
+            }
+
+            @Override
+            public void onScroll(AbsListView view, int first, int visible, int total) {
+                if (ad.hasMore && !ad.loading && total > 0 && first + visible >= total - 2) {
+                    ad.load();
+                }
+            }
+        });
+        footer.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ad.load();
+            }
+        });
+        ad.loadFirst();
+
+        Api.userCard(this, mid, new Api.DataCb<Api.UserInfo>() {
+            @Override
+            public void ok(Api.UserInfo u) {
+                if (stack.isEmpty() || stack.peek().view != lv) return;
+                if (!u.name.isEmpty()) {
+                    userName.setText(u.name);
+                    titleTv.setText(u.name);
+                }
+                sign.setText(u.sign == null || u.sign.trim().isEmpty() ? "这个人很神秘，什么都没写" : u.sign);
+                userMeta.setText(U.views(u.fans) + " 粉丝"
+                        + (u.videos > 0 ? " · " + u.videos + " 个视频" : ""));
+                if (u.face != null && !u.face.isEmpty()) {
+                    ImageLoader.load(MainActivity.this, avatar, u.face);
+                }
+            }
+
+            @Override
+            public void fail(Exception e) {
+                if (stack.isEmpty() || stack.peek().view != lv) return;
+                sign.setText("主页信息加载失败，视频列表仍可浏览");
+            }
+        });
+        return lv;
     }
 
     // ---------------- 分P / 合集列表 ----------------
@@ -1667,6 +1816,12 @@ public class MainActivity extends Activity {
         lv.addFooterView(footer, null, false);
         final FeedAdapter ad = new FeedAdapter(kind, mediaId, "", false, footer);
         lv.setAdapter(ad);
+        footer.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ad.load();
+            }
+        });
         lv.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
@@ -1866,6 +2021,7 @@ public class MainActivity extends Activity {
 
         /** 手动刷新：热门流换一页，其它列表重新从第一页加载。 */
         void refresh() {
+            if (kind == K_USER) Api.evictUserVideos();
             startAt(kind == K_POPULAR ? nextPopularPage() : 1);
         }
 
@@ -1946,7 +2102,7 @@ public class MainActivity extends Activity {
                     footer.setVisibility(View.GONE);
                     U.toast(MainActivity.this, "加载失败：" + msg(e));
                     if (items.isEmpty()) {
-                        footer.setText("加载失败");
+                        footer.setText("加载失败，点按重试");
                         footer.setVisibility(View.VISIBLE);
                     }
                 }
@@ -1959,6 +2115,8 @@ public class MainActivity extends Activity {
                 Api.search(MainActivity.this, keyword, pn, cb);
             } else if (kind == K_LATER) {
                 Api.watchLater(MainActivity.this, cb);
+            } else if (kind == K_USER) {
+                Api.userVideos(MainActivity.this, String.valueOf(mediaId), pn, cb);
             } else {
                 Api.popular(MainActivity.this, pn, cb);
             }
@@ -2107,6 +2265,13 @@ public class MainActivity extends Activity {
             }
             if (kind == K_SEARCH) {
                 return up + " · " + U.views(v.view) + "播放";
+            }
+            if (kind == K_USER) {
+                String when = v.pubdate > 0
+                        ? new SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                        .format(new Date(v.pubdate * 1000L))
+                        : up;
+                return when + " · " + U.views(v.view) + "播放";
             }
             return up + " · " + U.dur(v.durationSec) + " · " + U.views(v.view) + "播放";
         }

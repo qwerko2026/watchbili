@@ -45,6 +45,63 @@ public final class Api {
         public List<String> backups = new ArrayList<>();
     }
 
+    /** 播放地址短期缓存：预加载下一个视频，切集时直接复用。 */
+    private static final HashMap<String, PlayCache> PLAY_CACHE = new HashMap<>();
+
+    private static class PlayCache {
+        PlayInfo info;
+        long at;
+    }
+
+    private static String playKey(String bvid, long cid, int qn) {
+        return bvid + ":" + cid + ":" + qn;
+    }
+
+    private static synchronized PlayInfo cachedPlay(String key) {
+        PlayCache pc = PLAY_CACHE.get(key);
+        if (pc == null) return null;
+        if (System.currentTimeMillis() - pc.at > 10 * 60 * 1000L) {
+            PLAY_CACHE.remove(key);
+            return null;
+        }
+        return pc.info;
+    }
+
+    private static synchronized void putPlay(String key, PlayInfo info) {
+        if (info == null || info.url == null || info.url.isEmpty()) return;
+        if (PLAY_CACHE.size() > 12) {
+            String oldest = null;
+            long at = Long.MAX_VALUE;
+            for (Map.Entry<String, PlayCache> e : PLAY_CACHE.entrySet()) {
+                if (e.getValue().at < at) {
+                    at = e.getValue().at;
+                    oldest = e.getKey();
+                }
+            }
+            if (oldest != null) PLAY_CACHE.remove(oldest);
+        }
+        PlayCache pc = new PlayCache();
+        pc.info = info;
+        pc.at = System.currentTimeMillis();
+        PLAY_CACHE.put(key, pc);
+    }
+
+    /** 智能预加载：仅提前取播放地址，不预下载视频数据。 */
+    public static void prefetchPlay(final Context c, final String bvid, final long cid,
+                                    final int qn) {
+        if (bvid == null || bvid.isEmpty() || cid <= 0) return;
+        if (cachedPlay(playKey(bvid, cid, qn)) != null) return;
+        playUrl(c, bvid, cid, qn, new DataCb<PlayInfo>() {
+            @Override
+            public void ok(PlayInfo data) {
+            }
+
+            @Override
+            public void fail(Exception e) {
+            }
+        });
+    }
+
     public static class Qr {
         public String url = "";
         public String key = "";
@@ -283,17 +340,32 @@ public final class Api {
     /** 取指定清晰度的播放地址，请求失败时自动回退 360P。 */
     public static void playUrl(final Context c, final String bvid, final long cid, final int qn,
                                final DataCb<PlayInfo> out) {
+        final String key = playKey(bvid, cid, qn);
+        final PlayInfo hit = cachedPlay(key);
+        if (hit != null) {
+            Http.MAIN.post(new Runnable() {
+                @Override
+                public void run() {
+                    out.ok(hit);
+                }
+            });
+            return;
+        }
         Http.async(new java.util.concurrent.Callable<PlayInfo>() {
             @Override
             public PlayInfo call() throws Exception {
+                PlayInfo info;
                 if (qn <= 16) {
-                    return fetchPlay(c, bvid, cid, 16);
+                    info = fetchPlay(c, bvid, cid, 16);
+                } else {
+                    try {
+                        info = fetchPlay(c, bvid, cid, qn);
+                    } catch (Exception e) {
+                        info = fetchPlay(c, bvid, cid, 16);
+                    }
                 }
-                try {
-                    return fetchPlay(c, bvid, cid, qn);
-                } catch (Exception e) {
-                    return fetchPlay(c, bvid, cid, 16);
-                }
+                putPlay(key, info);
+                return info;
             }
         }, cb(out));
     }
@@ -361,6 +433,150 @@ public final class Api {
         return pi;
     }
 
+    // ---------------- UP主主页 ----------------
+
+    public static class UserInfo {
+        public long mid = 0;
+        public String name = "";
+        public String face = "";
+        public String sign = "";
+        public long fans = 0;
+        public int videos = 0;
+    }
+
+    private static final HashMap<String, UserPage> USER_CACHE = new HashMap<>();
+
+    private static class UserPage {
+        List<Video> list;
+        boolean more;
+        long at;
+    }
+
+    /** 刷新主页时清掉分页缓存，确保重新请求。 */
+    public static void evictUserVideos() {
+        synchronized (USER_CACHE) {
+            USER_CACHE.clear();
+        }
+    }
+
+    /** UP主基本信息（无需登录）。 */
+    public static void userCard(final Context c, final String mid, final DataCb<UserInfo> out) {
+        Http.async(new java.util.concurrent.Callable<UserInfo>() {
+            @Override
+            public UserInfo call() throws Exception {
+                JSONObject o = Http.json(c, API + "/x/web-interface/card?mid=" + enc(mid));
+                check(o);
+                JSONObject d = o.optJSONObject("data");
+                JSONObject card = d == null ? null : d.optJSONObject("card");
+                if (card == null) throw new IOException("用户信息为空");
+                UserInfo u = new UserInfo();
+                u.mid = card.optLong("mid");
+                u.name = card.optString("name");
+                u.face = fixImg(card.optString("face"));
+                u.sign = card.optString("sign");
+                u.fans = card.optLong("fans");
+                u.videos = d.optInt("archive_count", 0);
+                return u;
+            }
+        }, cb(out));
+    }
+
+    /** UP主投稿视频，分页加载，页面数据短期缓存。 */
+    public static void userVideos(final Context c, final String mid, final int pn,
+                                  final ListCb out) {
+        final String key = mid + ":" + pn;
+        synchronized (USER_CACHE) {
+            UserPage page = USER_CACHE.get(key);
+            if (page != null && System.currentTimeMillis() - page.at < 2 * 60 * 1000L) {
+                final List<Video> copy = new ArrayList<>(page.list);
+                final boolean more = page.more;
+                Http.MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        out.ok(copy, more);
+                    }
+                });
+                return;
+            }
+        }
+        Http.async(new java.util.concurrent.Callable<Object[]>() {
+            @Override
+            public Object[] call() throws Exception {
+                ensureBuvid(c);
+                Map<String, String> p = new HashMap<>();
+                p.put("mid", mid);
+                p.put("pn", String.valueOf(pn));
+                p.put("ps", "20");
+                p.put("order", "pubdate");
+                p.put("platform", "web");
+                p.put("web_location", "1550101");
+                String q = wbiQuery(c, p);
+
+                Map<String, String> h = new HashMap<>();
+                h.put("Referer", "https://space.bilibili.com/" + mid + "/video");
+                h.put("Origin", "https://space.bilibili.com");
+                JSONObject o;
+                try {
+                    o = Http.json(c, API + "/x/space/wbi/arc/search?" + q, h);
+                    check(o);
+                } catch (Exception first) {
+                    // 风控兜底：普通空间接口
+                    o = Http.json(c, API + "/x/space/arc/search?mid=" + enc(mid)
+                            + "&pn=" + pn + "&ps=20&order=pubdate&platform=web", h);
+                    check(o);
+                }
+
+                JSONObject d = o.optJSONObject("data");
+                JSONObject listObj = d == null ? null : d.optJSONObject("list");
+                JSONArray vlist = listObj == null ? null : listObj.optJSONArray("vlist");
+                JSONObject pageObj = d == null ? null : d.optJSONObject("page");
+                int total = pageObj == null ? 0 : pageObj.optInt("count", 0);
+                List<Video> list = new ArrayList<>();
+                if (vlist != null) {
+                    for (int i = 0; i < vlist.length(); i++) {
+                        JSONObject v = vlist.getJSONObject(i);
+                        Video it = new Video();
+                        it.bvid = v.optString("bvid");
+                        it.aid = v.optLong("aid");
+                        it.title = v.optString("title");
+                        it.cover = fixImg(v.optString("pic"));
+                        it.up = v.optString("author");
+                        it.mid = v.optLong("mid");
+                        it.durationSec = parseDur(v.optString("length"));
+                        it.view = v.optLong("play");
+                        it.danmaku = v.optLong("video_review");
+                        it.desc = v.optString("description");
+                        it.pubdate = v.optLong("created");
+                        if (!it.bvid.isEmpty() && !it.title.isEmpty()) list.add(it);
+                    }
+                }
+                boolean more = vlist != null && vlist.length() >= 20
+                        && (total <= 0 || pn * 20 < total);
+
+                synchronized (USER_CACHE) {
+                    UserPage up = new UserPage();
+                    up.list = new ArrayList<>(list);
+                    up.more = more;
+                    up.at = System.currentTimeMillis();
+                    if (USER_CACHE.size() > 24) USER_CACHE.clear();
+                    USER_CACHE.put(key, up);
+                }
+                return new Object[]{list, more};
+            }
+        }, new Http.Cb<Object[]>() {
+            @SuppressWarnings("unchecked")
+            @Override
+            public void ok(Object[] data) {
+                out.ok((List<Video>) data[0], (Boolean) data[1]);
+            }
+
+            @Override
+            public void fail(Exception e) {
+                out.fail(e);
+            }
+        });
+    }
+
     // ---------------- WBI 签名（playurl 风控兜底） ----------------
 
     private static final int[] WBI_TAB = {
@@ -391,7 +607,8 @@ public final class Api {
         String raw = img + sub;
         StringBuilder sb = new StringBuilder();
         for (int idx : WBI_TAB) sb.append(raw.charAt(idx));
-        wbiMixin = sb.toString();
+        // wbi mixin key 只取前 32 位，取满 64 位会导致签名错误（-352）
+        wbiMixin = sb.substring(0, 32);
         wbiAt = System.currentTimeMillis();
         return wbiMixin;
     }
@@ -628,6 +845,7 @@ public final class Api {
         JSONObject ow = v.optJSONObject("owner");
         if (ow != null) {
             it.up = ow.optString("name");
+            it.mid = ow.optLong("mid");
             it.upFace = fixImg(ow.optString("face"));
         }
         fillStat(it, v);
@@ -866,6 +1084,7 @@ public final class Api {
                         it.title = stripHtml(v.optString("title"));
                         it.cover = fixImg(v.optString("pic"));
                         it.up = stripHtml(v.optString("author"));
+                        it.mid = v.optLong("mid");
                         it.durationSec = parseDur(v.optString("duration"));
                         it.view = v.optLong("play");
                         it.danmaku = v.optLong("danmaku");
