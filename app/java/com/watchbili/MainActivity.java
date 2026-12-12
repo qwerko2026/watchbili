@@ -1,20 +1,26 @@
 package com.watchbili;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.MediaStore;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -44,11 +50,15 @@ import com.google.zxing.qrcode.QRCodeWriter;
 
 import org.json.JSONObject;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -89,6 +99,15 @@ public class MainActivity extends Activity {
     private final ArrayDeque<Nav> stack = new ArrayDeque<>();
     private Handler loginHandler;
     private boolean destroyed = false;
+
+    /** 本地视频页：存储权限申请状态。 */
+    private static final int REQ_STORAGE = 101;
+    private boolean pendingLocalVideos = false;
+
+    private static final String[] VIDEO_EXT = {
+            ".mp4", ".mkv", ".avi", ".mov", ".m4v", ".webm", ".3gp", ".ts", ".flv", ".wmv"
+    };
+
 
     private SharedPreferences settings;
     private boolean wheelEnabled = true;
@@ -1778,6 +1797,20 @@ public class MainActivity extends Activity {
             }
         }));
 
+        col.addView(menuRow("本地视频", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openLocalVideos();
+            }
+        }));
+
+        col.addView(menuRow("AI 字幕设置", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openAiSettings();
+            }
+        }));
+
         col.addView(menuRow("滚轮控制：" + (wheelEnabled ? "开" : "关"), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1816,7 +1849,7 @@ public class MainActivity extends Activity {
             }));
         }
 
-        TextView about = U.text(this, "腕上哔哩 v1.5.4 · 仅缓存封面（上限 12 MB）", 17, U.SUB, false);
+        TextView about = U.text(this, "腕上哔哩 v1.8.0 · 仅缓存封面（上限 12 MB）", 17, U.SUB, false);
         about.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams alp2 = new LinearLayout.LayoutParams(WRAP, WRAP);
         alp2.topMargin = U.px(this, 18);
@@ -1978,6 +2011,338 @@ public class MainActivity extends Activity {
                 replaceTop(buildVideoListPage(K_FAV, folder.id, false));
             }
         });
+    }
+
+    // ---------------- 本地视频 / AI 字幕 ----------------
+
+    private void openLocalVideos() {
+        String perm = Build.VERSION.SDK_INT >= 33
+                ? Manifest.permission.READ_MEDIA_VIDEO
+                : Manifest.permission.READ_EXTERNAL_STORAGE;
+        if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
+            pendingLocalVideos = true;
+            requestPermissions(new String[]{perm}, REQ_STORAGE);
+            return;
+        }
+        pushLocalVideos();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_STORAGE) return;
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (granted) {
+            if (pendingLocalVideos) pushLocalVideos();
+        } else {
+            U.toast(this, "需要存储权限才能读取本地视频");
+        }
+        pendingLocalVideos = false;
+    }
+
+    private void pushLocalVideos() {
+        push(buildLocalVideosPage(), "本地视频", new Runnable() {
+            @Override
+            public void run() {
+                replaceTop(buildLocalVideosPage());
+            }
+        });
+    }
+
+    private View buildLocalVideosPage() {
+        final FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(U.BG);
+        TextView loading = U.text(this, "正在扫描本地视频…", 22, U.SUB, false);
+        loading.setGravity(Gravity.CENTER);
+        box.addView(loading, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final ArrayList<File> files = scanLocalVideos();
+                Http.MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (destroyed || stack.isEmpty() || stack.peek().view != box) return;
+                        box.removeAllViews();
+                        if (files.isEmpty()) {
+                            TextView empty = U.text(MainActivity.this,
+                                    "没有找到本地视频\n把视频放到 Movies / Download 目录后重试",
+                                    20, U.SUB, false);
+                            empty.setGravity(Gravity.CENTER);
+                            box.addView(empty, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
+                            return;
+                        }
+                        ListView lv = pushedList();
+                        final LocalVideoAdapter ad = new LocalVideoAdapter();
+                        ad.items.addAll(files);
+                        lv.setAdapter(ad);
+                        lv.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+                            @Override
+                            public void onItemClick(AdapterView<?> parent, View view,
+                                                    int position, long id) {
+                                if (position < 0 || position >= ad.items.size()) return;
+                                File f = ad.items.get(position);
+                                Intent it = new Intent(MainActivity.this, LocalVideoActivity.class);
+                                it.putExtra("path", f.getAbsolutePath());
+                                it.putExtra("name", stripExt(f.getName()));
+                                startActivity(it);
+                            }
+                        });
+                        box.addView(lv, new FrameLayout.LayoutParams(MATCH, MATCH));
+                    }
+                });
+            }
+        }).start();
+        return box;
+    }
+
+    /** 先查 MediaStore，再扫描常用目录兜底，覆盖未入库的 MP4/MKV/AVI 等文件。 */
+    private ArrayList<File> scanLocalVideos() {
+        final ArrayList<File> out = new ArrayList<>();
+        final HashSet<String> seen = new HashSet<>();
+
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                    new String[]{MediaStore.Video.Media.DATA},
+                    null, null, MediaStore.Video.Media.DATE_MODIFIED + " DESC");
+            if (c != null) {
+                int idx = c.getColumnIndex(MediaStore.Video.Media.DATA);
+                while (idx >= 0 && c.moveToNext() && out.size() < 200) {
+                    String p = c.getString(idx);
+                    if (p == null || p.isEmpty()) continue;
+                    File f = new File(p);
+                    if (!f.isFile()) continue;
+                    if (seen.add(f.getAbsolutePath())) out.add(f);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        File root = Environment.getExternalStorageDirectory();
+        if (root != null) {
+            scanDir(new File(root, "Movies"), out, seen, 0);
+            scanDir(new File(root, "Download"), out, seen, 0);
+            scanDir(new File(root, "DCIM"), out, seen, 0);
+            scanDir(new File(root, "Pictures"), out, seen, 0);
+        }
+
+        Collections.sort(out, new Comparator<File>() {
+            @Override
+            public int compare(File a, File b) {
+                long x = b.lastModified();
+                long y = a.lastModified();
+                return x < y ? -1 : (x > y ? 1 : 0);
+            }
+        });
+        return out;
+    }
+
+    private void scanDir(File dir, ArrayList<File> out, HashSet<String> seen, int depth) {
+        if (dir == null || depth > 4 || out.size() >= 300) return;
+        File[] fs;
+        try {
+            fs = dir.listFiles();
+        } catch (Exception e) {
+            return;
+        }
+        if (fs == null) return;
+        for (File f : fs) {
+            if (out.size() >= 300) return;
+            String n = f.getName();
+            if (n.startsWith(".")) continue;
+            if (f.isDirectory()) {
+                if ("Android".equals(n)) continue;
+                scanDir(f, out, seen, depth + 1);
+            } else if (isVideoFile(n)) {
+                if (seen.add(f.getAbsolutePath())) out.add(f);
+            }
+        }
+    }
+
+    private static boolean isVideoFile(String name) {
+        String lower = name.toLowerCase(Locale.US);
+        for (String ext : VIDEO_EXT) {
+            if (lower.endsWith(ext)) return true;
+        }
+        return false;
+    }
+
+    private static String stripExt(String name) {
+        int dot = name == null ? -1 : name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : (name == null ? "" : name);
+    }
+
+    private class LocalVideoAdapter extends BaseAdapter {
+        final ArrayList<File> items = new ArrayList<>();
+
+        @Override
+        public int getCount() {
+            return items.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return items.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            File f = items.get(position);
+            LinearLayout wrap = new LinearLayout(MainActivity.this);
+            wrap.setPadding(U.px(MainActivity.this, 22), U.px(MainActivity.this, 5),
+                    U.px(MainActivity.this, 22), U.px(MainActivity.this, 5));
+
+            LinearLayout row = new LinearLayout(MainActivity.this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setBackground(U.round(MainActivity.this, U.CARD, 18));
+            row.setPadding(U.px(MainActivity.this, 22), U.px(MainActivity.this, 10),
+                    U.px(MainActivity.this, 22), U.px(MainActivity.this, 10));
+
+            TextView name = U.text(MainActivity.this, stripExt(f.getName()), 21, U.TXT, false);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(name, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+            String meta = U.size(f.length()) + " · " + new SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm", Locale.US).format(new Date(f.lastModified()));
+            TextView sub = U.text(MainActivity.this, meta, 16, U.SUB, false);
+            sub.setSingleLine(true);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(WRAP, WRAP);
+            slp.topMargin = U.px(MainActivity.this, 4);
+            row.addView(sub, slp);
+
+            wrap.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
+            return wrap;
+        }
+    }
+
+    private void openAiSettings() {
+        push(buildAiSettingsPage(), "AI 字幕设置", null);
+    }
+
+    private View buildAiSettingsPage() {
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(U.BG);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setSmoothScrollingEnabled(true);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(U.px(this, 30), U.px(this, 114), U.px(this, 30), U.px(this, 40));
+        sv.addView(col, new ScrollView.LayoutParams(MATCH, WRAP));
+
+        TextView tip = U.text(this, "接入任意 OpenAI 兼容接口，Key 只保存在本机。接口需同时支持语音识别与对话翻译。",
+                16, U.SUB, false);
+        col.addView(tip, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+        final EditText base = aiField(col, "接口地址",
+                AiConfig.baseUrl(this), InputType.TYPE_CLASS_TEXT
+                        | InputType.TYPE_TEXT_VARIATION_URI);
+        final EditText key = aiField(col, "API Key",
+                AiConfig.apiKey(this), InputType.TYPE_CLASS_TEXT
+                        | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        final EditText asr = aiField(col, "语音识别模型",
+                AiConfig.asrModel(this), InputType.TYPE_CLASS_TEXT);
+        final EditText tr = aiField(col, "翻译模型",
+                AiConfig.translateModel(this), InputType.TYPE_CLASS_TEXT);
+
+        final TextView langLabel = U.text(this,
+                "目标语言：" + AiConfig.targetLangName(this), 20, U.TXT, false);
+        LinearLayout langRow = new LinearLayout(this);
+        langRow.setOrientation(LinearLayout.HORIZONTAL);
+        langRow.setGravity(Gravity.CENTER_VERTICAL);
+        langRow.setBackground(U.round(this, U.CARD, 18));
+        langRow.setPadding(U.px(this, 22), 0, U.px(this, 18), 0);
+        langRow.addView(langLabel, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        langRow.addView(U.text(this, "›", 30, U.SUB, false));
+        U.pressable(langRow);
+        langRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int i = (AiConfig.langIndex(MainActivity.this) + 1) % AiConfig.LANGS.length;
+                AiConfig.setLangIndex(MainActivity.this, i);
+                langLabel.setText("目标语言：" + AiConfig.targetLangName(MainActivity.this));
+            }
+        });
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(MATCH, U.px(this, 72));
+        llp.topMargin = U.px(this, 14);
+        col.addView(langRow, llp);
+
+        TextView save = button("保存设置", U.PINK, Color.WHITE);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, U.px(this, 66));
+        slp.topMargin = U.px(this, 18);
+        col.addView(save, slp);
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                AiConfig.setBaseUrl(MainActivity.this, base.getText().toString());
+                AiConfig.setApiKey(MainActivity.this, key.getText().toString());
+                AiConfig.setAsrModel(MainActivity.this, asr.getText().toString());
+                AiConfig.setTranslateModel(MainActivity.this, tr.getText().toString());
+                hideKeyboard(v);
+                U.toast(MainActivity.this, "AI 字幕设置已保存");
+            }
+        });
+
+        TextView clear = button("清除 API Key", U.CARD, U.TXT);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, U.px(this, 60));
+        clp.topMargin = U.px(this, 10);
+        col.addView(clear, clp);
+        clear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                AiConfig.setApiKey(MainActivity.this, "");
+                key.setText("");
+                hideKeyboard(v);
+                U.toast(MainActivity.this, "已清除 API Key");
+            }
+        });
+
+        TextView state = U.text(this, "当前状态：" + (AiConfig.hasKey(this) ? "已配置 Key" : "未配置 Key"),
+                16, U.SUB, false);
+        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        stlp.topMargin = U.px(this, 14);
+        col.addView(state, stlp);
+        return sv;
+    }
+
+    private EditText aiField(LinearLayout col, String label, String value, int inputType) {
+        TextView t = U.text(this, label, 16, U.SUB, false);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        tlp.topMargin = U.px(this, 12);
+        col.addView(t, tlp);
+
+        EditText et = new EditText(this);
+        et.setText(value);
+        et.setHint(label);
+        et.setHintTextColor(U.SUB);
+        et.setTextColor(U.TXT);
+        et.setGravity(Gravity.CENTER_VERTICAL);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_PX, U.px(this, 17));
+        et.setInputType(inputType);
+        et.setSingleLine(true);
+        et.setBackground(U.round(this, U.CARD, 16));
+        et.setPadding(U.px(this, 16), 0, U.px(this, 16), 0);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(MATCH, U.px(this, 56));
+        elp.topMargin = U.px(this, 4);
+        col.addView(et, elp);
+        return et;
     }
 
     // ---------------- 播放 ----------------
