@@ -57,6 +57,7 @@ public class PlayerActivity extends Activity {
     private TextView speedBtn;
     private TextView qualityBtn;
     private TextView scaleBtn;
+    private TextView loopBtn;
     private TextView timeTv;
     private TextView loadTv;
     private TextView bufferTv;
@@ -80,6 +81,8 @@ public class PlayerActivity extends Activity {
     private final ArrayList<String> backups = new ArrayList<>();
     private int quality = 32;
     private int speedIndex = 0;
+    /** 0 不循环；1 单曲循环；2 列表循环（默认，保持连播）。 */
+    private int loopMode = 2;
     private float speed = 1f;
     private int vw = 0;
     private int vh = 0;
@@ -168,6 +171,8 @@ public class PlayerActivity extends Activity {
         speed = SPEEDS[speedIndex];
         fitMode = prefs.getBoolean("fit", true);
         danmakuOn = prefs.getBoolean("danmaku", true);
+        loopMode = prefs.getInt("loop", 2);
+        if (loopMode < 0 || loopMode > 2) loopMode = 2;
 
         am = (AudioManager) getSystemService(AUDIO_SERVICE);
         ImageLoader.init(this);
@@ -273,6 +278,27 @@ public class PlayerActivity extends Activity {
         qBadge.setPadding(U.px(this, 12), U.px(this, 5), U.px(this, 12), U.px(this, 5));
         qBadge.setBackground(U.round(this, 0x33FB7299, 10));
         topBar.addView(qBadge, new LinearLayout.LayoutParams(WRAP, WRAP));
+
+        // 循环模式入口：直接放在播放页顶栏，点按即可切换
+        loopBtn = U.text(this, loopLabel(), 16, U.BLUE, false);
+        loopBtn.setGravity(Gravity.CENTER);
+        loopBtn.setSingleLine(true);
+        loopBtn.setPadding(U.px(this, 12), U.px(this, 5), U.px(this, 12), U.px(this, 5));
+        loopBtn.setBackground(U.round(this, 0x3300AEEC, 10));
+        U.pressable(loopBtn);
+        LinearLayout.LayoutParams loopLp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        loopLp.leftMargin = U.px(this, 8);
+        topBar.addView(loopBtn, loopLp);
+        loopBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                loopMode = (loopMode + 1) % 3;
+                prefs.edit().putInt("loop", loopMode).apply();
+                loopBtn.setText(loopLabel());
+                U.toast(PlayerActivity.this, "循环模式：" + loopName());
+                showControls(true);
+            }
+        });
 
         playBtn = U.text(this, "暂停", 22, Color.WHITE, true);
         playBtn.setGravity(Gravity.CENTER);
@@ -509,6 +535,19 @@ public class PlayerActivity extends Activity {
         qualityBtn.setText(quality >= 32 ? "480P" : "360P");
         scaleBtn.setText(fitMode ? "适应" : "裁切");
         qBadge.setText(quality >= 32 ? "480P" : "360P");
+        if (loopBtn != null) loopBtn.setText(loopLabel());
+    }
+
+    private String loopLabel() {
+        if (loopMode == 1) return "单曲";
+        if (loopMode == 2) return "列表";
+        return "不循环";
+    }
+
+    private String loopName() {
+        if (loopMode == 1) return "单曲循环";
+        if (loopMode == 2) return "列表循环";
+        return "不循环";
     }
 
     private String speedLabel() {
@@ -669,12 +708,32 @@ public class PlayerActivity extends Activity {
             mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 @Override
                 public void onCompletion(MediaPlayer mediaPlayer) {
-                    if (PlayQueue.hasNext()) {
-                        Video next = PlayQueue.next();
-                        if (next != null) {
-                            switchToVideo(next);
-                            return;
+                    if (loopMode == 1) {
+                        // 单曲循环：原地从头重播，无需重新请求播放地址
+                        try {
+                            mediaPlayer.seekTo(0);
+                            mediaPlayer.start();
+                            applySpeed();
+                            danmakuView.setPosition(0, true);
+                        } catch (Exception ignored) {
                         }
+                        updatePlayButton();
+                        showControls(true);
+                        return;
+                    }
+                    Video next = null;
+                    if (loopMode == 2) {
+                        // 列表循环：优先下一集，播到末尾回到列表第一个并从头播放
+                        if (PlayQueue.hasNext()) {
+                            next = PlayQueue.next();
+                        } else {
+                            next = PlayQueue.rewind();
+                            if (next != null) next.progressMs = 0;
+                        }
+                    }
+                    if (next != null) {
+                        switchToVideo(next);
+                        return;
                     }
                     updatePlayButton();
                     showControls(true);
@@ -941,9 +1000,13 @@ public class PlayerActivity extends Activity {
     protected void onPause() {
         super.onPause();
         boolean wasPlaying = false;
+        boolean hasPos = false;
         if (mp != null) {
             try {
-                if (prepared) savedPos = mp.getCurrentPosition();
+                if (prepared) {
+                    savedPos = mp.getCurrentPosition();
+                    hasPos = true;
+                }
                 wasPlaying = mp.isPlaying();
             } catch (Exception ignored) {
             }
@@ -955,6 +1018,7 @@ public class PlayerActivity extends Activity {
             } catch (Exception ignored) {
             }
         }
+        if (hasPos) LocalHistory.progress(this, bvid, savedPos);
         updatePlayButton();
         showControls(true);
     }
@@ -962,13 +1026,16 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        boolean hasPos = false;
         if (prepared && mp != null) {
             try {
                 savedPos = mp.getCurrentPosition();
+                hasPos = true;
             } catch (Exception ignored) {
             }
         }
         // 退到后台立即释放播放器与音频焦点，避免后台占用内存/电量
+        if (hasPos) LocalHistory.progress(this, bvid, savedPos);
         releasePlayer();
         if (focusRequest != null) {
             try {

@@ -21,6 +21,8 @@ public class DanmakuView extends View {
     private long syncAt = 0;
     private float textPx = 30;
     private float laneH = 42;
+    private float minTextPx;
+    private float maxTextPx;
 
     public DanmakuView(Context context) {
         this(context, null);
@@ -32,9 +34,22 @@ public class DanmakuView extends View {
         stroke.setTextAlign(Paint.Align.LEFT);
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setColor(0xCC000000);
+        minTextPx = U.px(context, 20);
+        maxTextPx = U.px(context, 34);
         textPx = U.px(context, 30);
-        laneH = U.px(context, 42);
-        stroke.setStrokeWidth(Math.max(2f, U.px(context, 3)));
+        laneH = textPx * 1.36f;
+        stroke.setStrokeWidth(Math.max(2f, U.px(context, 2.5f)));
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (w <= 0 || h <= 0) return;
+        // 按屏幕短边自适应弹幕字号：小屏不糊、大屏不溢出
+        float base = Math.min(w, h) * 0.066f;
+        textPx = Math.max(minTextPx, Math.min(maxTextPx, base));
+        laneH = textPx * 1.36f;
+        stroke.setStrokeWidth(Math.max(2f, textPx * 0.08f));
     }
 
     public void setData(List<Danmaku> list) {
@@ -75,7 +90,7 @@ public class DanmakuView extends View {
         int h = getHeight() - top - getPaddingBottom();
         if (w <= 0 || h <= 0) return;
 
-        int lanes = Math.max(1, (int) (h / laneH));
+        int lanes = Math.max(1, (int) (h * 0.62f / laneH));
         fill.setTextSize(textPx);
         stroke.setTextSize(textPx);
 
@@ -90,6 +105,10 @@ public class DanmakuView extends View {
             }
         }
 
+        // 每个轨道记录上一条弹幕的右边缘，用于避免重叠
+        float[] laneRight = new float[lanes];
+        for (int i = 0; i < lanes; i++) laneRight[i] = -Float.MAX_VALUE;
+
         for (int i = lo; i < data.size(); i++) {
             Danmaku d = data.get(i);
             if (d.timeMs > t) break;
@@ -97,7 +116,18 @@ public class DanmakuView extends View {
             float tw = fill.measureText(d.text);
             float x = left + w - (t - d.timeMs) * (w + tw) / 9000f;
             if (x > left + w || x + tw < left) continue;
-            int lane = i % lanes;
+            // 选一条最上方可容纳的轨道；都满了就跳过，保证不遮挡文字
+            int lane = -1;
+            int start = i % lanes;
+            for (int k = 0; k < lanes; k++) {
+                int idx = (start + k) % lanes;
+                if (laneRight[idx] < x - textPx * 0.4f) {
+                    lane = idx;
+                    break;
+                }
+            }
+            if (lane < 0) continue;
+            laneRight[lane] = x + tw;
             float y = top + laneH * (lane + 0.86f);
             int color = d.color | 0xFF000000;
             fill.setColor(color);

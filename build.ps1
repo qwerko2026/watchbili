@@ -8,9 +8,11 @@ New-Item -ItemType Directory -Force -Path $work | Out-Null
 $app = Join-Path $work 'app'
 if (Test-Path $app) { Remove-Item $app -Recurse -Force }
 Copy-Item (Join-Path $src 'app') $app -Recurse -Force
+# 刷新时间戳：避免系统临时目录清理误删旧时间戳的源码/资源
+Get-ChildItem $app -Recurse -File | ForEach-Object { $_.LastWriteTime = Get-Date }
 
-$sdk = Join-Path $env:TEMP 'watchbuild\sdk'
-$bt = Join-Path $sdk 'build-tools\35.0.0'
+$sdk = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+$bt = Join-Path $sdk 'build-tools\36.1.0'
 $androidJar = Join-Path $sdk 'platforms\android-35\android.jar'
 $zxing = Join-Path $env:TEMP 'watchbuild\zxing-core-3.5.3.jar'
 $jdk = 'C:\Program Files\Java\jdk-17'
@@ -32,7 +34,7 @@ Write-Host '[2/7] aapt2 link'
 & "$bt\aapt2.exe" link -o "$out\base.apk" -I $androidJar `
     --manifest (Join-Path $app 'AndroidManifest.xml') `
     -R "$out\res.zip" --java "$out\gen" --auto-add-overlay `
-    --min-sdk-version 26 --target-sdk-version 34 --version-code 14 --version-name 1.6.0
+    --min-sdk-version 26 --target-sdk-version 34 --version-code 15 --version-name 1.7.0
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '[3/7] javac'
@@ -88,7 +90,7 @@ if (!(Test-Path $ks)) {
         -dname 'CN=WatchBili, OU=Personal, O=Personal, L=Beijing, ST=Beijing, C=CN'
     if ($LASTEXITCODE -ne 0) { throw 'keytool failed' }
 }
-$apk = Join-Path $out 'WatchBili-1.6.0.apk'
+$apk = Join-Path $out 'WatchBili-1.7.0.apk'
 & "$bt\apksigner.bat" sign --ks $ks --ks-key-alias watchbili `
     --ks-pass "pass:$ksPass" --key-pass "pass:$ksPass" `
     --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true `
@@ -101,6 +103,6 @@ Write-Host '[7/7] verify'
 
 $final = Join-Path $src 'build'
 New-Item -ItemType Directory -Force -Path $final | Out-Null
-Copy-Item $apk (Join-Path $final 'WatchBili-1.6.0.apk') -Force
+Copy-Item $apk (Join-Path $final 'WatchBili-1.7.0.apk') -Force
 Copy-Item $ks (Join-Path $src 'watchbili.jks') -Force
-Get-Item (Join-Path $final 'WatchBili-1.6.0.apk') | Select-Object FullName, Length | Format-List
+Get-Item (Join-Path $final 'WatchBili-1.7.0.apk') | Select-Object FullName, Length | Format-List

@@ -49,4 +49,15 @@ public final class PlayQueue {
         int i = index + 1;
         return i >= 0 && i < items.size() ? items.get(i) : null;
     }
+
+    public static synchronized int size() {
+        return items.size();
+    }
+
+    /** 列表循环：回到第一个视频并返回它。 */
+    public static synchronized Video rewind() {
+        if (items.isEmpty()) return null;
+        index = 0;
+        return items.get(0);
+    }
 }

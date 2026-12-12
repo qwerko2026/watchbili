@@ -6,7 +6,7 @@
 
 ## 下载
 
-- [WatchBili v1.6.0 APK](https://github.com/qwerko2026/watchbili/releases/download/v1.6.0/WatchBili-1.6.0.apk)
+- [WatchBili v1.7.0 APK](https://github.com/qwerko2026/watchbili/releases/download/v1.7.0/WatchBili-1.7.0.apk)
 
 ## 功能
 
@@ -16,13 +16,16 @@
 - UP 主主页：头像、签名、粉丝数、投稿视频分页加载，点击 UP 主即可进入
 - 分P 与合集：完整列表页、点击播放、列表内连续播放
 - 播放器：进度拖动、音量、倍速、清晰度切换、弹幕开关、画面适应/裁切
+- 循环模式：播放页顶栏直接切换（不循环 / 单曲循环 / 列表循环），设置自动保存
+- 本地观看历史：未登录也会记录访问与播放进度，登录后可切换为云端历史，清除封面缓存不影响
 - 网络自适应：WiFi 默认 480P，移动网络默认 360P，连续缓冲自动降档
 - 智能预加载：分页预加载、下一集播放地址预取
 - 后台释放：切到后台暂停并释放播放器与音频焦点，返回时恢复进度
 - 历史记录续播、稍后再看、收藏夹
 - 账号：扫码登录、Cookie 本地保存
-- 手表表冠滚轮：可开关、小步平滑滚动
+- 手表表冠滚轮：可开关、小步平滑滚动、逐格物理震动反馈（强度随滚动速度变化）
 - 全量刷新：重建页面并清空封面缓存
+- 圆润视觉与字体：全局统一圆角、系统无衬线字体与字距/行距优化、弹幕字号自适应且仅占画面上部区域
 - 缓存：分页数据短期缓存、播放地址 10 分钟缓存、封面内存/磁盘缓存，不缓存视频文件
 
 ## 构建
@@ -37,7 +40,7 @@
 `build.ps1` 默认从以下位置读取 SDK 和 ZXing：
 
 ```text
-%TEMP%\watchbuild\sdk
+%LOCALAPPDATA%\Android\Sdk          （build-tools 36.1.0 + platforms/android-35）
 %TEMP%\watchbuild\zxing-core-3.5.3.jar
 ```
 
@@ -72,7 +75,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 在手表开发者模式中开启 ADB 调试，通过 USB 或无线 ADB 安装：
 
 ```bash
-adb install -r WatchBili-1.6.0.apk
+adb install -r WatchBili-1.7.0.apk
 ```
 
 ## 已知限制

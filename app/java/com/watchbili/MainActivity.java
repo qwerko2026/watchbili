@@ -12,6 +12,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -65,6 +68,7 @@ public class MainActivity extends Activity {
     private static final int K_SEARCH = 3;
     private static final int K_LATER = 4;
     private static final int K_USER = 5;
+    private static final int K_LOCAL = 6;
 
     private FrameLayout content;
     private LinearLayout topBar;
@@ -89,6 +93,8 @@ public class MainActivity extends Activity {
     private SharedPreferences settings;
     private boolean wheelEnabled = true;
     private long lastWheelAt = 0;
+    private Vibrator vibrator;
+    private long lastHapticAt = 0;
     private final java.util.Random random = new java.util.Random();
     private int lastPopularPage = 1;
     private final java.util.HashSet<String> seenPopular = new java.util.HashSet<>();
@@ -145,6 +151,7 @@ public class MainActivity extends Activity {
         ImageLoader.init(this);
         settings = getSharedPreferences("watchbili_settings", MODE_PRIVATE);
         wheelEnabled = settings.getBoolean("wheel", true);
+        vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
         loadSeenPopular();
         if (Session.buvid3(this).isEmpty()) {
             Api.spi(this, new Api.DataCb<JSONObject>() {
@@ -398,13 +405,38 @@ public class MainActivity extends Activity {
         if (scrollable == null) return true;
 
         // 每格只滚动一小段，速度和系统列表一致，不再做累积加速
+        boolean canScroll = scrollable.canScrollVertically(down ? 1 : -1);
         int step = U.px(this, 22) * (down ? 1 : -1);
         if (scrollable instanceof ListView) {
             ((ListView) scrollable).scrollListBy(step);
         } else {
             scrollable.scrollBy(0, step);
         }
+        // 只有真正发生滚动时才震动，滚到边缘不再持续震动
+        if (canScroll) hapticTick();
         return true;
+    }
+
+    /**
+     * 表冠每滚过一格触发一次短促震动：慢速滚动轻柔，快速滚动短促有力，
+     * 28ms 冷却避免连续震动，形成类似机械滚轮“咔哒”的节奏感。
+     */
+    private void hapticTick() {
+        if (vibrator == null || !vibrator.hasVibrator()) return;
+        long now = SystemClock.uptimeMillis();
+        long gap = now - lastHapticAt;
+        if (gap < 28) return;
+        lastHapticAt = now;
+
+        float fast = gap >= 180 ? 0f : (180f - gap) / 140f;
+        if (fast > 1f) fast = 1f;
+        int ms = Math.round(13f - 5f * fast);        // 慢 13ms，快 8ms
+        int amp = Math.round(70f + 110f * fast);     // 慢 70，快 180
+        try {
+            vibrator.vibrate(VibrationEffect.createOneShot(ms,
+                    Math.max(1, Math.min(255, amp))));
+        } catch (Exception ignored) {
+        }
     }
 
     private View findScrollable(View v) {
@@ -533,6 +565,7 @@ public class MainActivity extends Activity {
     // ---------------- 视频详情 ----------------
 
     private void openDetail(final Video base) {
+        LocalHistory.record(this, base);
         push(buildDetail(base), "视频详情", new Runnable() {
             @Override
             public void run() {
@@ -565,6 +598,7 @@ public class MainActivity extends Activity {
             @Override
             public void ok(Video d) {
                 if (!d.title.isEmpty()) base.title = d.title;
+                LocalHistory.record(MainActivity.this, d);
                 col.removeAllViews();
                 populateDetail(col, d);
             }
@@ -1854,7 +1888,13 @@ public class MainActivity extends Activity {
 
     private void openHistory() {
         if (!Session.logged(this)) {
-            showLoginPrompt("登录后可同步观看历史", "去登录");
+            // 未登录：读取本地观看历史，清除缓存也不会丢失
+            push(buildVideoListPage(K_LOCAL, 0, true), "观看历史", new Runnable() {
+                @Override
+                public void run() {
+                    replaceTop(buildVideoListPage(K_LOCAL, 0, true));
+                }
+            });
             return;
         }
         push(buildVideoListPage(K_HISTORY, 0, true), "观看历史", new Runnable() {
@@ -1943,6 +1983,7 @@ public class MainActivity extends Activity {
     // ---------------- 播放 ----------------
 
     private void play(Video v) {
+        LocalHistory.record(this, v);
         Video cur = PlayQueue.current();
         if (cur == null || !cur.bvid.equals(v.bvid)) {
             PlayQueue.clear();
@@ -2089,7 +2130,7 @@ public class MainActivity extends Activity {
                     if (items.isEmpty()) {
                         footer.setText(kind == K_SEARCH
                                 ? "未找到「" + (keyword == null ? "" : keyword) + "」相关视频"
-                                : "暂无内容");
+                                : kind == K_LOCAL ? "还没有观看记录" : "暂无内容");
                         footer.setVisibility(View.VISIBLE);
                     }
                     notifyDataSetChanged();
@@ -2107,7 +2148,9 @@ public class MainActivity extends Activity {
                     }
                 }
             };
-            if (kind == K_HISTORY) {
+            if (kind == K_LOCAL) {
+                cb.ok(LocalHistory.list(MainActivity.this), false);
+            } else if (kind == K_HISTORY) {
                 Api.history(MainActivity.this, kid, viewAt, business, cb);
             } else if (kind == K_FAV) {
                 Api.favItems(MainActivity.this, mediaId, pn, cb);
@@ -2260,7 +2303,7 @@ public class MainActivity extends Activity {
 
         private String metaText(Video v) {
             String up = v.up == null || v.up.isEmpty() ? "UP主" : v.up;
-            if (kind == K_HISTORY) {
+            if (kind == K_HISTORY || kind == K_LOCAL) {
                 return up + " · 已看 " + U.hms(v.progressMs) + " / " + U.dur(v.durationSec);
             }
             if (kind == K_SEARCH) {

@@ -43,10 +43,13 @@ public final class U {
         return Math.round(dp * c.getResources().getDisplayMetrics().density);
     }
 
+    /** 统一圆角规格：卡片、按钮、输入框、徽标共用同一半径；传入 >=80 时视为胶囊。 */
+    public static final float RADIUS = 22f;
+
     public static GradientDrawable round(Context c, int color, float radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(px(c, radius));
+        d.setCornerRadius(px(c, radius >= 80f ? radius : RADIUS));
         return d;
     }
 
@@ -62,10 +65,11 @@ public final class U {
         t.setText(s);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(c, size));
-        if (bold) {
-            t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        }
+        // 统一使用系统无衬线字体，并加少量字距/行距，提升小屏可读性
+        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
         t.setIncludeFontPadding(false);
+        t.setLetterSpacing(0.01f);
+        t.setLineSpacing(0, 1.06f);
         return t;
     }
 
