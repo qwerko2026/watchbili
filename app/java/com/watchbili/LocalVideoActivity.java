@@ -222,15 +222,13 @@ public class LocalVideoActivity extends Activity {
         topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(U.px(this, 54), U.px(this, 34), U.px(this, 30), 0);
+        topBar.setPadding(U.px(this, 52), U.px(this, 30), U.px(this, 30), 0);
         topBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0xE6000000, 0x00000000}));
         controls.addView(topBar,
                 new FrameLayout.LayoutParams(MATCH, U.px(this, 104), Gravity.TOP));
 
-        TextView back = U.text(this, "‹", 50, Color.WHITE, false);
-        back.setGravity(Gravity.CENTER);
-        U.pressable(back);
+        TextView back = U.iconButton(this, "‹", 50);
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -239,14 +237,14 @@ public class LocalVideoActivity extends Activity {
         });
         topBar.addView(back, new LinearLayout.LayoutParams(U.px(this, 64), U.px(this, 64)));
 
-        titleTv = U.text(this, name, 21, Color.WHITE, false);
+        titleTv = U.text(this, name, U.T_BODY, Color.WHITE, false);
         titleTv.setSingleLine(true);
         titleTv.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        tlp.leftMargin = U.px(this, 4);
+        tlp.leftMargin = U.px(this, U.SP8);
         topBar.addView(titleTv, tlp);
 
-        playBtn = U.text(this, "暂停", 20, Color.WHITE, true);
+        playBtn = U.text(this, "暂停", U.T_BODY, Color.WHITE, true);
         playBtn.setGravity(Gravity.CENTER);
         playBtn.setBackground(U.oval(this, 0xE6FB7299));
         U.pressable(playBtn);
@@ -261,13 +259,13 @@ public class LocalVideoActivity extends Activity {
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.VERTICAL);
         bottomBar.setGravity(Gravity.CENTER_HORIZONTAL);
-        bottomBar.setPadding(U.px(this, 52), U.px(this, 10), U.px(this, 52), U.px(this, 40));
+        bottomBar.setPadding(U.px(this, 46), U.px(this, U.SP12), U.px(this, 46), U.px(this, 38));
         bottomBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0xE6000000, 0x00000000}));
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM);
         controls.addView(bottomBar, blp);
 
-        timeTv = U.text(this, "00:00 / 00:00", 17, U.SUB, false);
+        timeTv = U.text(this, "00:00 / 00:00", U.T_CAPTION, U.SUB, false);
         timeTv.setGravity(Gravity.CENTER);
         bottomBar.addView(timeTv);
 
@@ -276,14 +274,14 @@ public class LocalVideoActivity extends Activity {
         seek.setPadding(0, 0, 0, 0);
         seek.setProgressTintList(android.content.res.ColorStateList.valueOf(U.PINK));
         seek.setThumbTintList(android.content.res.ColorStateList.valueOf(U.PINK));
-        seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF3A3A46));
+        seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(U.LINE));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, U.px(this, 34));
         bottomBar.addView(seek, slp);
 
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, U.px(this, 50));
-        clp.topMargin = U.px(this, 4);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, U.px(this, 48));
+        clp.topMargin = U.px(this, U.SP4);
         bottomBar.addView(chips, clp);
 
         chipAi = chip(subtitleOn ? "AI字幕开" : "AI字幕关");
@@ -300,10 +298,11 @@ public class LocalVideoActivity extends Activity {
         chips.addView(chipGen, c2);
         chips.addView(chipStyle, c3);
 
-        statusTv = U.text(this, "", 18, Color.WHITE, false);
+        statusTv = U.text(this, "", U.T_MICRO, Color.WHITE, false);
         statusTv.setGravity(Gravity.CENTER);
-        statusTv.setPadding(U.px(this, 18), U.px(this, 10), U.px(this, 18), U.px(this, 10));
-        statusTv.setBackground(U.round(this, 0xCC000000, 14));
+        statusTv.setPadding(U.px(this, U.SP16), U.px(this, U.SP8),
+                U.px(this, U.SP16), U.px(this, U.SP8));
+        statusTv.setBackground(U.round(this, 0xCC000000, U.R_CTRL));
         statusTv.setVisibility(View.GONE);
         FrameLayout.LayoutParams stlp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER);
         stlp.topMargin = U.px(this, 140);
@@ -385,10 +384,10 @@ public class LocalVideoActivity extends Activity {
     }
 
     private TextView chip(String text) {
-        TextView t = U.text(this, text, 15, Color.WHITE, false);
+        TextView t = U.text(this, text, U.T_MICRO, Color.WHITE, false);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
-        t.setBackground(U.round(this, U.CARD2, 15));
+        t.setBackground(U.round(this, U.CARD2, U.R_PILL));
         t.setClickable(true);
         U.pressable(t);
         return t;
@@ -397,18 +396,19 @@ public class LocalVideoActivity extends Activity {
     private void buildStylePanel() {
         stylePanel = new LinearLayout(this);
         stylePanel.setOrientation(LinearLayout.VERTICAL);
-        stylePanel.setPadding(U.px(this, 24), U.px(this, 16), U.px(this, 24), U.px(this, 16));
-        stylePanel.setBackground(U.round(this, 0xF2242529, 22));
+        stylePanel.setPadding(U.px(this, U.SP20), U.px(this, U.SP16),
+                U.px(this, U.SP20), U.px(this, U.SP16));
+        stylePanel.setBackground(U.round(this, U.SHEET, U.R_CARD));
         stylePanel.setClickable(true);
         stylePanel.setVisibility(View.GONE);
 
-        TextView h = U.text(this, "字幕样式", 20, U.TXT, true);
+        TextView h = U.text(this, "字幕样式", U.T_BODY, U.TXT, true);
         h.setGravity(Gravity.CENTER);
         stylePanel.addView(h, new LinearLayout.LayoutParams(MATCH, WRAP));
 
-        styleFont = U.text(this, String.valueOf(AiConfig.fontSize(this)), 18, U.PINK, true);
-        styleColor = U.text(this, AiConfig.COLOR_NAMES[AiConfig.colorIndex(this)], 18, U.PINK, true);
-        styleOffset = U.text(this, String.valueOf(AiConfig.bottomOffset(this)), 18, U.PINK, true);
+        styleFont = U.text(this, String.valueOf(AiConfig.fontSize(this)), U.T_CAPTION, U.PINK, true);
+        styleColor = U.text(this, AiConfig.COLOR_NAMES[AiConfig.colorIndex(this)], U.T_CAPTION, U.PINK, true);
+        styleOffset = U.text(this, String.valueOf(AiConfig.bottomOffset(this)), U.T_CAPTION, U.PINK, true);
 
         stylePanel.addView(styleRow("字号", styleFont, new Runnable() {
             @Override
@@ -455,9 +455,9 @@ public class LocalVideoActivity extends Activity {
             }
         }));
 
-        TextView done = U.text(this, "完成", 19, Color.WHITE, true);
+        TextView done = U.text(this, "完成", U.T_BODY, Color.WHITE, true);
         done.setGravity(Gravity.CENTER);
-        done.setBackground(U.round(this, U.PINK, 20));
+        done.setBackground(U.round(this, U.PINK, U.R_PILL));
         U.pressable(done);
         done.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -467,8 +467,8 @@ public class LocalVideoActivity extends Activity {
                 showControls(true);
             }
         });
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(MATCH, U.px(this, 52));
-        dlp.topMargin = U.px(this, 10);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(MATCH, U.px(this, 54));
+        dlp.topMargin = U.px(this, U.SP12);
         stylePanel.addView(done, dlp);
 
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.CENTER);
@@ -482,16 +482,16 @@ public class LocalVideoActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, U.px(this, 54));
-        lp.topMargin = U.px(this, 6);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, U.px(this, 52));
+        lp.topMargin = U.px(this, U.SP4);
         row.setLayoutParams(lp);
 
-        row.addView(U.text(this, label, 18, U.SUB, false),
+        row.addView(U.text(this, label, U.T_CAPTION, U.SUB, false),
                 new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView l = U.text(this, "‹", 26, U.TXT, false);
+        TextView l = U.text(this, "‹", U.T_SUB, U.TXT, false);
         l.setGravity(Gravity.CENTER);
-        l.setBackground(U.round(this, U.CARD2, 15));
+        l.setBackground(U.round(this, U.CARD2, U.R_PILL));
         U.pressable(l);
         l.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -500,17 +500,17 @@ public class LocalVideoActivity extends Activity {
                 refreshStyleValues();
             }
         });
-        row.addView(l, new LinearLayout.LayoutParams(U.px(this, 46), U.px(this, 40)));
+        row.addView(l, new LinearLayout.LayoutParams(U.px(this, 48), U.px(this, 44)));
 
         value.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(U.px(this, 92), WRAP);
-        vlp.leftMargin = U.px(this, 4);
-        vlp.rightMargin = U.px(this, 4);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(U.px(this, 96), WRAP);
+        vlp.leftMargin = U.px(this, U.SP4);
+        vlp.rightMargin = U.px(this, U.SP4);
         row.addView(value, vlp);
 
-        TextView r = U.text(this, "›", 26, U.TXT, false);
+        TextView r = U.text(this, "›", U.T_SUB, U.TXT, false);
         r.setGravity(Gravity.CENTER);
-        r.setBackground(U.round(this, U.CARD2, 15));
+        r.setBackground(U.round(this, U.CARD2, U.R_PILL));
         U.pressable(r);
         r.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -519,7 +519,7 @@ public class LocalVideoActivity extends Activity {
                 refreshStyleValues();
             }
         });
-        row.addView(r, new LinearLayout.LayoutParams(U.px(this, 46), U.px(this, 40)));
+        row.addView(r, new LinearLayout.LayoutParams(U.px(this, 48), U.px(this, 44)));
         return row;
     }
 

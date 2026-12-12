@@ -211,37 +211,45 @@ public class MainActivity extends Activity {
         topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(U.px(this, 56), U.px(this, 36), U.px(this, 36), 0);
+        // 顶栏沿用较大左右边距，避开圆表盘被裁切的四角
+        topBar.setPadding(U.px(this, 52), U.px(this, 30), U.px(this, 30), 0);
         topBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xF217181A, 0x0017181A}));
+                new int[]{0xF2111214, 0x00111214}));
         topBar.setVisibility(View.GONE);
-        root.addView(topBar, new FrameLayout.LayoutParams(MATCH, U.px(this, 110), Gravity.TOP));
+        topBar.setMinimumHeight(U.px(this, 104));
+        root.addView(topBar, new FrameLayout.LayoutParams(MATCH, U.px(this, 104), Gravity.TOP));
 
-        backTv = U.text(this, "‹", 54, U.TXT, false);
-        backTv.setGravity(Gravity.CENTER);
+        backTv = U.iconButton(this, "‹", 50);
         backTv.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 pop();
             }
         });
-        topBar.addView(backTv, new LinearLayout.LayoutParams(U.px(this, 70), U.px(this, 70)));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(U.px(this, 64), U.px(this, 64));
+        topBar.addView(backTv, blp);
 
-        titleTv = U.text(this, "", 27, U.TXT, true);
-        titleTv.setGravity(Gravity.CENTER);
+        titleTv = U.text(this, "", U.T_SUB, U.TXT, true);
+        titleTv.setGravity(Gravity.CENTER_VERTICAL);
         titleTv.setSingleLine(true);
         titleTv.setEllipsize(TextUtils.TruncateAt.END);
-        topBar.addView(titleTv, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, MATCH, 1f);
+        tlp.leftMargin = U.px(this, U.SP8);
+        topBar.addView(titleTv, tlp);
 
-        actionTv = U.text(this, "", 20, U.PINK, false);
+        actionTv = U.text(this, "", U.T_MICRO, U.PINK, false);
         actionTv.setGravity(Gravity.CENTER);
-        actionTv.setPadding(U.px(this, 14), U.px(this, 10), U.px(this, 6), U.px(this, 10));
+        actionTv.setMinHeight(U.px(this, U.TOUCH));
+        actionTv.setBackground(U.round(this, U.PINK_SOFT, U.R_PILL));
+        actionTv.setPadding(U.px(this, U.SP16), U.px(this, U.SP8),
+                U.px(this, U.SP16), U.px(this, U.SP8));
+        U.pressable(actionTv);
         topBar.addView(actionTv, new LinearLayout.LayoutParams(WRAP, WRAP));
 
         buildBottomNav();
-        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(U.px(this, 258), U.px(this, 54),
+        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(U.px(this, 264), U.px(this, 56),
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        navLp.bottomMargin = U.px(this, 40);
+        navLp.bottomMargin = U.px(this, 38);
         root.addView(bottomNav, navLp);
 
         setContentView(root);
@@ -251,8 +259,9 @@ public class MainActivity extends Activity {
         bottomNav = new LinearLayout(this);
         bottomNav.setOrientation(LinearLayout.HORIZONTAL);
         bottomNav.setGravity(Gravity.CENTER_VERTICAL);
-        bottomNav.setPadding(U.px(this, 4), U.px(this, 4), U.px(this, 4), U.px(this, 4));
-        bottomNav.setBackground(U.round(this, U.CARD, 30));
+        int pad = U.px(this, U.SP4);
+        bottomNav.setPadding(pad, pad, pad, pad);
+        bottomNav.setBackground(U.round(this, U.CARD, U.R_PILL));
 
         tabHome = navItem("首页");
         tabSearch = navItem("搜索");
@@ -282,10 +291,10 @@ public class MainActivity extends Activity {
     }
 
     private TextView navItem(String label) {
-        TextView t = U.text(this, label, 19, U.SUB, false);
+        TextView t = U.text(this, label, U.T_CAPTION, U.SUB, false);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
-        t.setBackground(U.round(this, 0x00000000, 26));
+        t.setBackground(U.round(this, 0x00000000, U.R_PILL));
         U.pressable(t);
         return t;
     }
@@ -294,9 +303,9 @@ public class MainActivity extends Activity {
         TextView[] tabs = {tabHome, tabSearch, tabMine};
         for (int i = 0; i < tabs.length; i++) {
             boolean on = i == currentTab;
-            tabs[i].setTextColor(on ? Color.WHITE : U.SUB);
+            tabs[i].setTextColor(on ? U.BG : U.SUB);
             tabs[i].setTypeface(Typeface.DEFAULT, on ? Typeface.BOLD : Typeface.NORMAL);
-            tabs[i].setBackground(U.round(this, on ? U.PINK : 0x00000000, 25));
+            tabs[i].setBackground(U.round(this, on ? U.PINK : 0x00000000, U.R_PILL));
             tabs[i].animate().scaleX(on ? 1f : 0.97f).scaleY(on ? 1f : 0.97f)
                     .setDuration(160).start();
         }
@@ -514,16 +523,18 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(U.px(this, 34), U.px(this, 42), U.px(this, 30), U.px(this, 8));
+        header.setPadding(U.px(this, U.PAGE), U.px(this, 40),
+                U.px(this, U.PAGE), U.px(this, U.SP8));
 
-        TextView logo = U.text(this, "bilibili", 38, U.PINK, true);
+        TextView logo = U.text(this, "bilibili", U.T_DISPLAY, U.PINK, true);
         logo.setTypeface(Typeface.DEFAULT, Typeface.BOLD_ITALIC);
         header.addView(logo, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView refresh = U.text(this, "刷新", 19, U.SUB, false);
+        TextView refresh = U.text(this, "刷新", U.T_MICRO, U.SUB, false);
         refresh.setGravity(Gravity.CENTER);
-        refresh.setBackground(U.round(this, U.CARD, 15));
-        refresh.setPadding(U.px(this, 18), U.px(this, 8), U.px(this, 18), U.px(this, 8));
+        refresh.setBackground(U.round(this, U.CARD, U.R_PILL));
+        refresh.setPadding(U.px(this, U.SP16), U.px(this, U.SP8),
+                U.px(this, U.SP16), U.px(this, U.SP8));
         U.pressable(refresh);
         header.addView(refresh, new LinearLayout.LayoutParams(WRAP, WRAP));
         page.addView(header, new LinearLayout.LayoutParams(MATCH, WRAP));
@@ -531,9 +542,9 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(U.px(this, 34), 0, U.px(this, 30), U.px(this, 6));
-        row.addView(U.text(this, "热门", 26, U.TXT, true));
-        TextView tip = U.text(this, "  全站热门视频", 18, U.SUB, false);
+        row.setPadding(U.px(this, U.PAGE), 0, U.px(this, U.PAGE), U.px(this, U.SP8));
+        row.addView(U.sectionTitle(this, "热门"));
+        TextView tip = U.text(this, "  全站热门视频", U.T_CAPTION, U.SUB, false);
         row.addView(tip);
         page.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
 
@@ -600,7 +611,8 @@ public class MainActivity extends Activity {
         sv.setSmoothScrollingEnabled(true);
         final LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(U.px(this, 24), U.px(this, 112), U.px(this, 24), U.px(this, 44));
+        col.setPadding(U.px(this, U.PAGE), U.px(this, 104),
+                U.px(this, U.PAGE), U.px(this, U.SP32));
         sv.addView(col, new ScrollView.LayoutParams(MATCH, WRAP));
         loadDetail(col, base);
         return sv;
@@ -646,7 +658,7 @@ public class MainActivity extends Activity {
 
     private void populateDetail(final LinearLayout col, final Video d) {
         FrameLayout coverBox = new FrameLayout(this);
-        coverBox.setBackground(U.round(this, U.CARD2, 18));
+        coverBox.setBackground(U.round(this, U.CARD2, U.R_CARD));
         coverBox.setClipToOutline(true);
         U.pressable(coverBox);
         coverBox.setOnClickListener(new View.OnClickListener() {
@@ -664,60 +676,63 @@ public class MainActivity extends Activity {
         TextView playIcon = U.text(this, "▶", 40, Color.WHITE, false);
         playIcon.setGravity(Gravity.CENTER);
         playIcon.setBackground(U.oval(this, 0xB3000000));
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(U.px(this, 68), U.px(this, 68), Gravity.CENTER);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(U.px(this, 64), U.px(this, 64), Gravity.CENTER);
         coverBox.addView(playIcon, plp);
 
-        TextView dur = U.text(this, U.dur(d.durationSec), 17, Color.WHITE, false);
-        dur.setBackground(U.round(this, 0x99000000, 8));
-        dur.setPadding(U.px(this, 9), U.px(this, 3), U.px(this, 9), U.px(this, 3));
+        TextView dur = U.text(this, U.dur(d.durationSec), U.T_MICRO, Color.WHITE, false);
+        dur.setBackground(U.round(this, U.SCRIM, U.R_SMALL));
+        dur.setPadding(U.px(this, U.SP8), U.px(this, U.SP4),
+                U.px(this, U.SP8), U.px(this, U.SP4));
         FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(WRAP, WRAP,
                 Gravity.BOTTOM | Gravity.END);
-        dlp.rightMargin = U.px(this, 10);
-        dlp.bottomMargin = U.px(this, 10);
+        dlp.rightMargin = U.px(this, U.SP8);
+        dlp.bottomMargin = U.px(this, U.SP8);
         coverBox.addView(dur, dlp);
 
-        col.addView(coverBox, new LinearLayout.LayoutParams(MATCH, U.px(this, 214)));
+        col.addView(coverBox, new LinearLayout.LayoutParams(MATCH, U.px(this, 208)));
 
-        TextView title = U.text(this, d.title, 29, U.TXT, true);
+        TextView title = U.text(this, d.title, U.T_TITLE, U.TXT, true);
         title.setMaxLines(3);
         title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        tlp.topMargin = U.px(this, 14);
+        tlp.topMargin = U.px(this, U.SP12);
         col.addView(title, tlp);
 
-        String meta = U.views(d.view) + "播放 · " + U.views(d.danmaku) + "弹幕";
+        String meta = U.views(d.view) + " 播放 · " + U.views(d.danmaku) + " 弹幕";
         if (d.pubdate > 0) {
             meta += " · " + new SimpleDateFormat("yyyy-MM-dd", Locale.US)
                     .format(new Date(d.pubdate * 1000L));
         }
-        TextView stat = U.text(this, meta, 19, U.SUB, false);
+        TextView stat = U.text(this, meta, U.T_CAPTION, U.SUB, false);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        slp.topMargin = U.px(this, 8);
+        slp.topMargin = U.px(this, U.SP8);
         col.addView(stat, slp);
 
         LinearLayout upRow = new LinearLayout(this);
         upRow.setOrientation(LinearLayout.HORIZONTAL);
         upRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        ulp.topMargin = U.px(this, 12);
+        ulp.topMargin = U.px(this, U.SP12);
         col.addView(upRow, ulp);
 
         ImageView face = new ImageView(this);
         face.setScaleType(ImageView.ScaleType.CENTER_CROP);
         face.setBackground(U.oval(this, U.CARD2));
         face.setClipToOutline(true);
-        upRow.addView(face, new LinearLayout.LayoutParams(U.px(this, 44), U.px(this, 44)));
+        upRow.addView(face, new LinearLayout.LayoutParams(U.px(this, 48), U.px(this, 48)));
         ImageLoader.load(this, face, d.upFace);
 
-        TextView upName = U.text(this, d.up.isEmpty() ? "UP主" : d.up, 21, U.TXT, false);
+        TextView upName = U.text(this, d.up.isEmpty() ? "UP主" : d.up, U.T_BODY, U.TXT, false);
         LinearLayout.LayoutParams unlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        unlp.leftMargin = U.px(this, 10);
+        unlp.leftMargin = U.px(this, U.SP12);
         upRow.addView(upName, unlp);
 
-        TextView upMore = U.text(this, "›", 28, U.SUB, false);
+        TextView upMore = U.text(this, "›", 30, U.SUB, false);
         upRow.addView(upMore, new LinearLayout.LayoutParams(WRAP, WRAP));
 
-        upRow.setBackground(U.round(this, 0x00000000, 12));
+        upRow.setBackground(U.round(this, U.CARD, U.R_CARD));
+        upRow.setPadding(U.px(this, U.SP12), U.px(this, U.SP8),
+                U.px(this, U.SP16), U.px(this, U.SP8));
         U.pressable(upRow);
         upRow.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -728,11 +743,11 @@ public class MainActivity extends Activity {
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(MATCH, U.px(this, 64));
-        alp.topMargin = U.px(this, 14);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(MATCH, U.px(this, 60));
+        alp.topMargin = U.px(this, U.SP12);
         col.addView(actions, alp);
 
-        TextView playBtn = button("▶ 播放", U.PINK, Color.WHITE);
+        TextView playBtn = U.primaryButton(this, "▶ 播放");
         playBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -740,12 +755,12 @@ public class MainActivity extends Activity {
             }
         });
         LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, MATCH, 1f);
-        p1.rightMargin = U.px(this, 5);
+        p1.rightMargin = U.px(this, U.SP4);
         actions.addView(playBtn, p1);
 
-        final TextView laterBtn = button("＋ 稍后再看", U.CARD, U.TXT);
+        final TextView laterBtn = U.secondaryButton(this, "＋ 稍后再看");
         LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, MATCH, 1f);
-        p2.leftMargin = U.px(this, 5);
+        p2.leftMargin = U.px(this, U.SP4);
         actions.addView(laterBtn, p2);
         laterBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -778,24 +793,24 @@ public class MainActivity extends Activity {
         if (d.episodes.size() > 1) addPartSection(col, d, true);
 
         if (d.desc != null && !d.desc.trim().isEmpty()) {
-            TextView desc = U.text(this, d.desc.trim(), 19, U.SUB, false);
+            TextView desc = U.text(this, d.desc.trim(), U.T_CAPTION, U.SUB, false);
             desc.setMaxLines(4);
             desc.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(MATCH, WRAP);
-            dl.topMargin = U.px(this, 12);
+            dl.topMargin = U.px(this, U.SP12);
             col.addView(desc, dl);
         }
 
         // 相关推荐
-        TextView relatedTitle = U.text(this, "相关推荐", 25, U.TXT, true);
+        TextView relatedTitle = U.sectionTitle(this, "相关推荐");
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        rlp.topMargin = U.px(this, 22);
+        rlp.topMargin = U.px(this, U.SP24);
         col.addView(relatedTitle, rlp);
 
         final LinearLayout relatedBox = new LinearLayout(this);
         relatedBox.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rblp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        rblp.topMargin = U.px(this, 4);
+        rblp.topMargin = U.px(this, U.SP4);
         col.addView(relatedBox, rblp);
         Api.related(this, d.bvid, new Api.ListCb() {
             @Override
@@ -817,9 +832,9 @@ public class MainActivity extends Activity {
         });
 
         // 评论预览
-        final TextView commentTitle = U.text(this, "评论", 25, U.TXT, true);
+        final TextView commentTitle = U.sectionTitle(this, "评论");
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        clp.topMargin = U.px(this, 22);
+        clp.topMargin = U.px(this, U.SP24);
         col.addView(commentTitle, clp);
 
         final LinearLayout commentBox = new LinearLayout(this);
@@ -836,15 +851,12 @@ public class MainActivity extends Activity {
                     commentBox.addView(commentRow(list.get(i)));
                 }
                 if (list.isEmpty()) {
-                    commentBox.addView(U.text(MainActivity.this, "暂无评论", 20, U.SUB, false));
+                    commentBox.addView(U.text(MainActivity.this, "暂无评论", U.T_BODY, U.SUB, false));
                 }
                 if (!list.isEmpty()) {
-                    TextView all = U.text(MainActivity.this, "查看全部评论 ›", 21, U.PINK, false);
-                    all.setGravity(Gravity.CENTER);
-                    all.setBackground(U.round(MainActivity.this, U.CARD, 16));
-                    U.pressable(all);
+                    TextView all = U.secondaryButton(MainActivity.this, "查看全部评论 ›");
                     LinearLayout.LayoutParams allp = new LinearLayout.LayoutParams(MATCH, U.px(MainActivity.this, 56));
-                    allp.topMargin = U.px(MainActivity.this, 8);
+                    allp.topMargin = U.px(MainActivity.this, U.SP12);
                     commentBox.addView(all, allp);
                     all.setOnClickListener(new View.OnClickListener() {
                         @Override
@@ -857,7 +869,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void fail(Exception e) {
-                commentBox.addView(U.text(MainActivity.this, "评论加载失败", 20, U.SUB, false));
+                commentBox.addView(U.text(MainActivity.this, "评论加载失败", U.T_BODY, U.SUB, false));
             }
         });
     }
@@ -891,7 +903,8 @@ public class MainActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(U.px(this, 22), U.px(this, 8), U.px(this, 22), U.px(this, 10));
+        header.setPadding(U.px(this, U.PAGE), U.px(this, U.SP8),
+                U.px(this, U.PAGE), U.px(this, U.SP12));
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1046,7 +1059,7 @@ public class MainActivity extends Activity {
         TextView num = U.text(this, collection ? String.valueOf(index + 1) : String.valueOf(p.page),
                 16, U.PINK, true);
         num.setGravity(Gravity.CENTER);
-        num.setBackground(U.round(this, 0x22FB7299, 9));
+        num.setBackground(U.round(this, U.PINK_SOFT, 9));
         row.addView(num, new LinearLayout.LayoutParams(U.px(this, 40), U.px(this, 40)));
 
         String name = p.title;
@@ -1177,7 +1190,7 @@ public class MainActivity extends Activity {
                 h = new PartHolder();
                 h.idx = U.text(MainActivity.this, "", 16, U.PINK, true);
                 h.idx.setGravity(Gravity.CENTER);
-                h.idx.setBackground(U.round(MainActivity.this, 0x22FB7299, 9));
+                h.idx.setBackground(U.round(MainActivity.this, U.PINK_SOFT, 9));
                 card.addView(h.idx, new LinearLayout.LayoutParams(U.px(MainActivity.this, 40),
                         U.px(MainActivity.this, 40)));
 
@@ -1215,9 +1228,10 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(U.round(this, U.CARD, 16));
-        row.setPadding(U.px(this, 10), U.px(this, 9), U.px(this, 12), U.px(this, 9));
-        row.setLayoutParams(new LinearLayout.LayoutParams(MATCH, U.px(this, 102)));
+        row.setBackground(U.round(this, U.CARD, U.R_CARD));
+        row.setPadding(U.px(this, U.SP8), U.px(this, U.SP8),
+                U.px(this, U.SP12), U.px(this, U.SP8));
+        row.setLayoutParams(new LinearLayout.LayoutParams(MATCH, U.px(this, 96)));
         U.pressable(row);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1227,31 +1241,31 @@ public class MainActivity extends Activity {
         });
 
         FrameLayout box = new FrameLayout(this);
-        box.setBackground(U.round(this, U.CARD2, 10));
+        box.setBackground(U.round(this, U.CARD2, U.R_SMALL));
         box.setClipToOutline(true);
         ImageView cover = new ImageView(this);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         box.addView(cover, new FrameLayout.LayoutParams(MATCH, MATCH));
         ImageLoader.load(this, cover, v.cover);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(U.px(this, 142), U.px(this, 82));
-        blp.rightMargin = U.px(this, 12);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(U.px(this, 128), U.px(this, 74));
+        blp.rightMargin = U.px(this, U.SP12);
         row.addView(box, blp);
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         row.addView(texts, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView title = U.text(this, v.title, 22, U.TXT, false);
+        TextView title = U.text(this, v.title, U.T_BODY, U.TXT, false);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         texts.addView(title);
 
         TextView meta = U.text(this, (v.up.isEmpty() ? "UP主" : v.up) + " · "
-                + U.views(v.view) + "播放", 17, U.SUB, false);
+                + U.views(v.view) + " 播放", U.T_MICRO, U.SUB, false);
         meta.setSingleLine(true);
         meta.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        mlp.topMargin = U.px(this, 6);
+        mlp.topMargin = U.px(this, U.SP4);
         texts.addView(meta, mlp);
         return row;
     }
@@ -1259,34 +1273,34 @@ public class MainActivity extends Activity {
     private View commentRow(Api.Comment cm) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, U.px(this, 8), 0, U.px(this, 8));
+        row.setPadding(0, U.px(this, U.SP8), 0, U.px(this, U.SP8));
 
         ImageView face = new ImageView(this);
         face.setScaleType(ImageView.ScaleType.CENTER_CROP);
         face.setBackground(U.oval(this, U.CARD2));
         face.setClipToOutline(true);
-        row.addView(face, new LinearLayout.LayoutParams(U.px(this, 38), U.px(this, 38)));
+        row.addView(face, new LinearLayout.LayoutParams(U.px(this, 40), U.px(this, 40)));
         ImageLoader.load(this, face, cm.face);
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        tlp.leftMargin = U.px(this, 10);
+        tlp.leftMargin = U.px(this, U.SP12);
         row.addView(texts, tlp);
 
-        TextView name = U.text(this, cm.user.isEmpty() ? "B 站用户" : cm.user, 17, U.SUB, false);
+        TextView name = U.text(this, cm.user.isEmpty() ? "B 站用户" : cm.user, U.T_MICRO, U.SUB, false);
         texts.addView(name);
 
-        TextView msg = U.text(this, cm.text, 21, U.TXT, false);
+        TextView msg = U.text(this, cm.text, U.T_BODY, U.TXT, false);
         msg.setMaxLines(3);
         msg.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        mlp.topMargin = U.px(this, 4);
+        mlp.topMargin = U.px(this, U.SP4);
         texts.addView(msg, mlp);
 
-        TextView like = U.text(this, "赞 " + U.views(cm.like), 16, U.SUB, false);
+        TextView like = U.text(this, "赞 " + U.views(cm.like), U.T_MICRO, U.SUB, false);
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        llp.topMargin = U.px(this, 4);
+        llp.topMargin = U.px(this, U.SP4);
         texts.addView(like, llp);
         return row;
     }
@@ -1422,13 +1436,14 @@ public class MainActivity extends Activity {
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.setPadding(U.px(this, 34), U.px(this, 42), U.px(this, 30), 0);
-        titleRow.addView(U.text(this, "搜索", 36, U.TXT, true),
+        titleRow.setPadding(U.px(this, U.PAGE), U.px(this, 40), U.px(this, U.PAGE), 0);
+        titleRow.addView(U.text(this, "搜索", U.T_DISPLAY, U.TXT, true),
                 new LinearLayout.LayoutParams(0, WRAP, 1f));
-        TextView reload = U.text(this, "刷新", 18, U.SUB, false);
+        TextView reload = U.text(this, "刷新", U.T_MICRO, U.SUB, false);
         reload.setGravity(Gravity.CENTER);
-        reload.setBackground(U.round(this, U.CARD, 15));
-        reload.setPadding(U.px(this, 18), U.px(this, 8), U.px(this, 18), U.px(this, 8));
+        reload.setBackground(U.round(this, U.CARD, U.R_PILL));
+        reload.setPadding(U.px(this, U.SP16), U.px(this, U.SP8),
+                U.px(this, U.SP16), U.px(this, U.SP8));
         U.pressable(reload);
         reload.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1442,7 +1457,8 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(U.px(this, 30), U.px(this, 14), U.px(this, 30), U.px(this, 6));
+        row.setPadding(U.px(this, U.PAGE), U.px(this, U.SP12),
+                U.px(this, U.PAGE), U.px(this, U.SP8));
 
         final EditText et = new EditText(this);
         et.setHint("搜索视频");
@@ -1450,17 +1466,17 @@ public class MainActivity extends Activity {
         et.setTextColor(U.TXT);
         et.setSingleLine(true);
         et.setGravity(Gravity.CENTER_VERTICAL);
-        et.setTextSize(TypedValue.COMPLEX_UNIT_PX, U.px(this, 22));
+        et.setTextSize(TypedValue.COMPLEX_UNIT_PX, U.px(this, U.T_BODY));
         et.setInputType(InputType.TYPE_CLASS_TEXT);
         et.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        et.setBackground(U.round(this, U.CARD, 16));
-        et.setPadding(U.px(this, 18), 0, U.px(this, 14), 0);
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0, U.px(this, 62), 1f);
-        elp.rightMargin = U.px(this, 8);
+        et.setBackground(U.round(this, U.CARD, U.R_CTRL));
+        et.setPadding(U.px(this, U.SP16), 0, U.px(this, U.SP12), 0);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0, U.px(this, 60), 1f);
+        elp.rightMargin = U.px(this, U.SP8);
         row.addView(et, elp);
 
-        final TextView go = button("搜索", U.PINK, Color.WHITE);
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(U.px(this, 84), U.px(this, 62));
+        final TextView go = U.primaryButton(this, "搜索");
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(U.px(this, 80), U.px(this, 60));
         row.addView(go, glp);
         page.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
 
@@ -1471,7 +1487,8 @@ public class MainActivity extends Activity {
         hotScroll.setVerticalScrollBarEnabled(false);
         final LinearLayout hotCol = new LinearLayout(this);
         hotCol.setOrientation(LinearLayout.VERTICAL);
-        hotCol.setPadding(U.px(this, 30), U.px(this, 12), U.px(this, 30), U.px(this, 130));
+        hotCol.setPadding(U.px(this, U.PAGE), U.px(this, U.SP12),
+                U.px(this, U.PAGE), U.px(this, 128));
         hotScroll.addView(hotCol, new ScrollView.LayoutParams(MATCH, WRAP));
         box.addView(hotScroll, new FrameLayout.LayoutParams(MATCH, MATCH));
 
@@ -1581,10 +1598,10 @@ public class MainActivity extends Activity {
     private void renderHotWords(LinearLayout section, EditText et,
                                 Runnable doSearch, String[] words) {
         section.removeAllViews();
-        TextView label = U.text(this, "热门搜索", 22, U.SUB, false);
+        TextView label = U.text(this, "热门搜索", U.T_MICRO, U.SUB, false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        lp.topMargin = U.px(this, 6);
-        lp.bottomMargin = U.px(this, 8);
+        lp.topMargin = U.px(this, U.SP4);
+        lp.bottomMargin = U.px(this, U.SP8);
         section.addView(label, lp);
         addHotChips(section, et, doSearch, words);
     }
@@ -1598,12 +1615,13 @@ public class MainActivity extends Activity {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        hp.topMargin = U.px(this, 6);
-        head.addView(U.text(this, "搜索历史", 22, U.SUB, false),
+        hp.topMargin = U.px(this, U.SP4);
+        head.addView(U.text(this, "搜索历史", U.T_MICRO, U.SUB, false),
                 new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView clear = U.text(this, "清空", 17, U.SUB, false);
-        clear.setPadding(U.px(this, 10), U.px(this, 6), U.px(this, 4), U.px(this, 6));
+        TextView clear = U.text(this, "清空", U.T_MICRO, U.SUB, false);
+        clear.setPadding(U.px(this, U.SP8), U.px(this, U.SP4),
+                U.px(this, U.SP4), U.px(this, U.SP4));
         U.pressable(clear);
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1619,7 +1637,7 @@ public class MainActivity extends Activity {
         addHotChips(col, et, doSearch, history.toArray(new String[0]));
 
         View gap = new View(this);
-        col.addView(gap, new LinearLayout.LayoutParams(MATCH, U.px(this, 12)));
+        col.addView(gap, new LinearLayout.LayoutParams(MATCH, U.px(this, U.SP12)));
     }
 
     private ArrayList<String> loadSearchHistory() {
@@ -1663,15 +1681,15 @@ public class MainActivity extends Activity {
                 row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-                rlp.topMargin = U.px(this, 8);
+                rlp.topMargin = U.px(this, U.SP8);
                 col.addView(row, rlp);
             }
             final String w = words[i];
-            TextView chip = U.text(this, w, 20, U.TXT, false);
+            TextView chip = U.text(this, w, U.T_BODY, U.TXT, false);
             chip.setGravity(Gravity.CENTER);
             chip.setSingleLine(true);
             chip.setEllipsize(TextUtils.TruncateAt.END);
-            chip.setBackground(U.round(this, U.CARD, 14));
+            chip.setBackground(U.round(this, U.CARD, U.R_CTRL));
             U.pressable(chip);
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -1681,11 +1699,11 @@ public class MainActivity extends Activity {
                     doSearch.run();
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, U.px(this, 54), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, U.px(this, 52), 1f);
             if (i % 2 == 0) {
-                lp.rightMargin = U.px(this, 6);
+                lp.rightMargin = U.px(this, U.SP4);
             } else {
-                lp.leftMargin = U.px(this, 6);
+                lp.leftMargin = U.px(this, U.SP4);
             }
             row.addView(chip, lp);
         }
@@ -1710,19 +1728,22 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(U.px(this, 34), U.px(this, 42), U.px(this, 34), U.px(this, 140));
+        col.setPadding(U.px(this, U.PAGE), U.px(this, 40),
+                U.px(this, U.PAGE), U.px(this, 132));
         sv.addView(col, new ScrollView.LayoutParams(MATCH, WRAP));
 
-        TextView h = U.text(this, "我的", 36, U.TXT, true);
+        TextView h = U.text(this, "我的", U.T_DISPLAY, U.TXT, true);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        hlp.bottomMargin = U.px(this, 16);
+        hlp.bottomMargin = U.px(this, U.SP16);
         col.addView(h, hlp);
 
         if (Session.logged(this)) {
             LinearLayout user = new LinearLayout(this);
             user.setOrientation(LinearLayout.HORIZONTAL);
             user.setGravity(Gravity.CENTER_VERTICAL);
-            user.setPadding(0, U.px(this, 4), 0, U.px(this, 10));
+            user.setBackground(U.round(this, U.CARD, U.R_CARD));
+            user.setPadding(U.px(this, U.SP16), U.px(this, U.SP12),
+                    U.px(this, U.SP16), U.px(this, U.SP12));
             col.addView(user, new LinearLayout.LayoutParams(MATCH, WRAP));
 
             FrameLayout avatar = new FrameLayout(this);
@@ -1742,76 +1763,82 @@ public class MainActivity extends Activity {
                 letter.setGravity(Gravity.CENTER);
                 avatar.addView(letter, new FrameLayout.LayoutParams(MATCH, MATCH));
             }
-            user.addView(avatar, new LinearLayout.LayoutParams(U.px(this, 92), U.px(this, 92)));
+            user.addView(avatar, new LinearLayout.LayoutParams(U.px(this, 88), U.px(this, 88)));
 
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-            tlp.leftMargin = U.px(this, 14);
+            tlp.leftMargin = U.px(this, U.SP12);
             user.addView(texts, tlp);
-            texts.addView(U.text(this, name.isEmpty() ? "B 站用户" : name, 27, U.TXT, true));
-            TextView uid = U.text(this, "UID " + Session.uid(this), 18, U.SUB, false);
+            TextView uname = U.text(this, name.isEmpty() ? "B 站用户" : name, U.T_SUB, U.TXT, true);
+            uname.setSingleLine(true);
+            uname.setEllipsize(TextUtils.TruncateAt.END);
+            texts.addView(uname, new LinearLayout.LayoutParams(MATCH, WRAP));
+            TextView uid = U.text(this, "UID " + Session.uid(this), U.T_CAPTION, U.SUB, false);
             LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(WRAP, WRAP);
-            ulp.topMargin = U.px(this, 6);
+            ulp.topMargin = U.px(this, U.SP4);
             texts.addView(uid, ulp);
         } else {
             LinearLayout guest = new LinearLayout(this);
             guest.setOrientation(LinearLayout.VERTICAL);
             guest.setGravity(Gravity.CENTER_HORIZONTAL);
-            guest.setPadding(0, U.px(this, 10), 0, U.px(this, 12));
+            guest.setBackground(U.round(this, U.CARD, U.R_CARD));
+            guest.setPadding(U.px(this, U.SP20), U.px(this, U.SP20),
+                    U.px(this, U.SP20), U.px(this, U.SP20));
             col.addView(guest, new LinearLayout.LayoutParams(MATCH, WRAP));
-            guest.addView(U.text(this, "未登录", 30, U.TXT, true));
-            TextView desc = U.text(this, "登录后可同步历史、收藏与稍后再看", 19, U.SUB, false);
+            guest.addView(U.text(this, "未登录", U.T_HEAD, U.TXT, true));
+            TextView desc = U.text(this, "登录后可同步历史、收藏与稍后再看", U.T_MICRO, U.SUB, false);
             desc.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(WRAP, WRAP);
-            dlp.topMargin = U.px(this, 8);
-            dlp.bottomMargin = U.px(this, 18);
+            dlp.topMargin = U.px(this, U.SP4);
+            dlp.bottomMargin = U.px(this, U.SP12);
             guest.addView(desc, dlp);
 
-            TextView login = button("扫码登录", U.PINK, Color.WHITE);
+            TextView login = U.primaryButton(this, "扫码登录");
             login.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     showLogin();
                 }
             });
-            guest.addView(login, new LinearLayout.LayoutParams(MATCH, U.px(this, 68)));
+            guest.addView(login, new LinearLayout.LayoutParams(MATCH, U.px(this, 56)));
         }
 
-        col.addView(menuRow("观看历史", new View.OnClickListener() {
+        LinearLayout content = menuGroup(col, "内容");
+        addMenuRow(content, "观看历史", "", false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openHistory();
             }
-        }));
-        col.addView(menuRow("稍后再看", new View.OnClickListener() {
+        });
+        addMenuRow(content, "稍后再看", "", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openWatchLater();
             }
-        }));
-        col.addView(menuRow("我的收藏", new View.OnClickListener() {
+        });
+        addMenuRow(content, "我的收藏", "", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openFavorites();
             }
-        }));
-
-        col.addView(menuRow("本地视频", new View.OnClickListener() {
+        });
+        addMenuRow(content, "本地视频", "", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openLocalVideos();
             }
-        }));
+        });
 
-        col.addView(menuRow("AI 字幕设置", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openAiSettings();
-            }
-        }));
-
-        col.addView(menuRow("滚轮控制：" + (wheelEnabled ? "开" : "关"), new View.OnClickListener() {
+        LinearLayout config = menuGroup(col, "设置");
+        addMenuRow(config, "AI 字幕设置", AiConfig.hasKey(this) ? "已配置" : "未配置", false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        openAiSettings();
+                    }
+                });
+        addMenuRow(config, "滚轮控制", wheelEnabled ? "开" : "关", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 wheelEnabled = !wheelEnabled;
@@ -1819,58 +1846,82 @@ public class MainActivity extends Activity {
                 U.toast(MainActivity.this, wheelEnabled ? "滚轮控制已开启" : "滚轮控制已关闭");
                 showTab(TAB_MINE);
             }
-        }));
-
-        col.addView(menuRow("全量刷新页面", new View.OnClickListener() {
+        });
+        addMenuRow(config, "全量刷新页面", "", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 doFullReload();
             }
-        }));
-
+        });
         final long cache = ImageLoader.diskSize(this);
-        col.addView(menuRow("清除缓存（" + U.size(cache) + "）", new View.OnClickListener() {
+        addMenuRow(config, "清除缓存", U.size(cache), true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 ImageLoader.clear(MainActivity.this);
                 U.toast(MainActivity.this, "缓存已清除");
                 showTab(TAB_MINE);
             }
-        }));
-
+        });
         if (Session.logged(this)) {
-            col.addView(menuRow("退出登录", new View.OnClickListener() {
+            addMenuRow(config, "退出登录", "", true, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     Session.clear(MainActivity.this);
                     U.toast(MainActivity.this, "已退出登录");
                     showTab(TAB_MINE);
                 }
-            }));
+            });
         }
 
-        TextView about = U.text(this, "腕上哔哩 v1.8.0 · 仅缓存封面（上限 12 MB）", 17, U.SUB, false);
+        TextView about = U.text(this, "腕上哔哩 v1.9.0 · 仅缓存封面（上限 12 MB）", U.T_MICRO, U.SUB, false);
         about.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams alp2 = new LinearLayout.LayoutParams(WRAP, WRAP);
-        alp2.topMargin = U.px(this, 18);
+        alp2.topMargin = U.px(this, U.SP20);
         col.addView(about, alp2);
         return sv;
     }
 
-    private View menuRow(String text, View.OnClickListener l) {
+    /** 分组标题 + 圆角卡片容器，组内用分割线替代重复卡片。 */
+    private LinearLayout menuGroup(LinearLayout parent, String title) {
+        TextView t = U.text(this, title, U.T_MICRO, U.SUB, false);
+        t.setPadding(U.px(this, U.SP8), 0, 0, U.px(this, U.SP8));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        tlp.topMargin = U.px(this, U.SP20);
+        parent.addView(t, tlp);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(U.round(this, U.CARD, U.R_CARD));
+        parent.addView(box, new LinearLayout.LayoutParams(MATCH, WRAP));
+        return box;
+    }
+
+    private void addMenuRow(LinearLayout box, String text, String value, boolean divider,
+                            View.OnClickListener l) {
+        if (divider) {
+            View line = U.divider(this);
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(MATCH, Math.max(1, U.px(this, 1)));
+            llp.leftMargin = U.px(this, U.SP16);
+            llp.rightMargin = U.px(this, U.SP16);
+            box.addView(line, llp);
+        }
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(U.round(this, U.CARD, 18));
-        row.setPadding(U.px(this, 24), 0, U.px(this, 20), 0);
+        row.setBackground(U.round(this, 0x00000000, U.R_PILL));
+        row.setPadding(U.px(this, U.SP16), 0, U.px(this, U.SP16), 0);
         U.pressable(row);
         row.setOnClickListener(l);
-        row.addView(U.text(this, text, 24, U.TXT, false), new LinearLayout.LayoutParams(0, WRAP, 1f));
-        row.addView(U.text(this, "›", 32, U.SUB, false));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, U.px(this, 76));
-        lp.topMargin = U.px(this, 10);
-        row.setLayoutParams(lp);
-        return row;
+        row.addView(U.text(this, text, U.T_HEAD, U.TXT, false),
+                new LinearLayout.LayoutParams(0, WRAP, 1f));
+        if (value != null && !value.isEmpty()) {
+            TextView v = U.text(this, value, U.T_MICRO, U.SUB, false);
+            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(WRAP, WRAP);
+            vlp.rightMargin = U.px(this, U.SP4);
+            row.addView(v, vlp);
+        }
+        row.addView(U.text(this, "›", U.T_TITLE, U.SUB, false));
+        box.addView(row, new LinearLayout.LayoutParams(MATCH, U.px(this, 68)));
     }
 
     // ---------------- 历史 / 收藏 / 稍后再看 ----------------
@@ -2054,7 +2105,7 @@ public class MainActivity extends Activity {
     private View buildLocalVideosPage() {
         final FrameLayout box = new FrameLayout(this);
         box.setBackgroundColor(U.BG);
-        TextView loading = U.text(this, "正在扫描本地视频…", 22, U.SUB, false);
+        TextView loading = U.text(this, "正在扫描本地视频…", U.T_BODY, U.SUB, false);
         loading.setGravity(Gravity.CENTER);
         box.addView(loading, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
 
@@ -2070,7 +2121,7 @@ public class MainActivity extends Activity {
                         if (files.isEmpty()) {
                             TextView empty = U.text(MainActivity.this,
                                     "没有找到本地视频\n把视频放到 Movies / Download 目录后重试",
-                                    20, U.SUB, false);
+                                    U.T_BODY, U.SUB, false);
                             empty.setGravity(Gravity.CENTER);
                             box.addView(empty, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
                             return;
@@ -2205,27 +2256,42 @@ public class MainActivity extends Activity {
         public View getView(int position, View convertView, ViewGroup parent) {
             File f = items.get(position);
             LinearLayout wrap = new LinearLayout(MainActivity.this);
-            wrap.setPadding(U.px(MainActivity.this, 22), U.px(MainActivity.this, 5),
-                    U.px(MainActivity.this, 22), U.px(MainActivity.this, 5));
+            wrap.setPadding(U.px(MainActivity.this, U.PAGE), U.px(MainActivity.this, U.SP4),
+                    U.px(MainActivity.this, U.PAGE), U.px(MainActivity.this, U.SP4));
 
             LinearLayout row = new LinearLayout(MainActivity.this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setBackground(U.round(MainActivity.this, U.CARD, 18));
-            row.setPadding(U.px(MainActivity.this, 22), U.px(MainActivity.this, 10),
-                    U.px(MainActivity.this, 22), U.px(MainActivity.this, 10));
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(U.round(MainActivity.this, U.CARD, U.R_CARD));
+            row.setPadding(U.px(MainActivity.this, U.SP12), U.px(MainActivity.this, U.SP12),
+                    U.px(MainActivity.this, U.SP12), U.px(MainActivity.this, U.SP12));
+            U.pressable(row);
 
-            TextView name = U.text(MainActivity.this, stripExt(f.getName()), 21, U.TXT, false);
+            TextView play = U.text(MainActivity.this, "▶", 24, U.PINK, false);
+            play.setGravity(Gravity.CENTER);
+            play.setBackground(U.round(MainActivity.this, U.PINK_SOFT, U.R_CTRL));
+            row.addView(play, new LinearLayout.LayoutParams(U.px(MainActivity.this, 52),
+                    U.px(MainActivity.this, 52)));
+
+            LinearLayout texts = new LinearLayout(MainActivity.this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+            tlp.leftMargin = U.px(MainActivity.this, U.SP12);
+            row.addView(texts, tlp);
+
+            TextView name = U.text(MainActivity.this, stripExt(f.getName()), U.T_BODY,
+                    U.TXT, false);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
-            row.addView(name, new LinearLayout.LayoutParams(MATCH, WRAP));
+            texts.addView(name, new LinearLayout.LayoutParams(MATCH, WRAP));
 
             String meta = U.size(f.length()) + " · " + new SimpleDateFormat(
                     "yyyy-MM-dd HH:mm", Locale.US).format(new Date(f.lastModified()));
-            TextView sub = U.text(MainActivity.this, meta, 16, U.SUB, false);
+            TextView sub = U.text(MainActivity.this, meta, U.T_MICRO, U.SUB, false);
             sub.setSingleLine(true);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(WRAP, WRAP);
-            slp.topMargin = U.px(MainActivity.this, 4);
-            row.addView(sub, slp);
+            slp.topMargin = U.px(MainActivity.this, U.SP4);
+            texts.addView(sub, slp);
 
             wrap.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
             return wrap;
@@ -2244,49 +2310,64 @@ public class MainActivity extends Activity {
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(U.px(this, 30), U.px(this, 114), U.px(this, 30), U.px(this, 40));
+        col.setPadding(U.px(this, U.PAGE), U.px(this, 104),
+                U.px(this, U.PAGE), U.px(this, U.SP32));
         sv.addView(col, new ScrollView.LayoutParams(MATCH, WRAP));
 
         TextView tip = U.text(this, "接入任意 OpenAI 兼容接口，Key 只保存在本机。接口需同时支持语音识别与对话翻译。",
-                16, U.SUB, false);
-        col.addView(tip, new LinearLayout.LayoutParams(MATCH, WRAP));
+                U.T_MICRO, U.SUB, false);
+        LinearLayout tipCard = new LinearLayout(this);
+        tipCard.setOrientation(LinearLayout.VERTICAL);
+        tipCard.setBackground(U.round(this, U.CARD, U.R_CARD));
+        tipCard.setPadding(U.px(this, U.SP16), U.px(this, U.SP12),
+                U.px(this, U.SP16), U.px(this, U.SP12));
+        tipCard.addView(tip, new LinearLayout.LayoutParams(MATCH, WRAP));
+        col.addView(tipCard, new LinearLayout.LayoutParams(MATCH, WRAP));
 
+        col.addView(aiSection("接口"));
         final EditText base = aiField(col, "接口地址",
                 AiConfig.baseUrl(this), InputType.TYPE_CLASS_TEXT
                         | InputType.TYPE_TEXT_VARIATION_URI);
         final EditText key = aiField(col, "API Key",
                 AiConfig.apiKey(this), InputType.TYPE_CLASS_TEXT
                         | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+
+        col.addView(aiSection("模型"));
         final EditText asr = aiField(col, "语音识别模型",
                 AiConfig.asrModel(this), InputType.TYPE_CLASS_TEXT);
         final EditText tr = aiField(col, "翻译模型",
                 AiConfig.translateModel(this), InputType.TYPE_CLASS_TEXT);
 
         final TextView langLabel = U.text(this,
-                "目标语言：" + AiConfig.targetLangName(this), 20, U.TXT, false);
+                AiConfig.targetLangName(this), U.T_BODY, U.TXT, false);
         LinearLayout langRow = new LinearLayout(this);
         langRow.setOrientation(LinearLayout.HORIZONTAL);
         langRow.setGravity(Gravity.CENTER_VERTICAL);
-        langRow.setBackground(U.round(this, U.CARD, 18));
-        langRow.setPadding(U.px(this, 22), 0, U.px(this, 18), 0);
-        langRow.addView(langLabel, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        langRow.addView(U.text(this, "›", 30, U.SUB, false));
+        langRow.setBackground(U.round(this, U.CARD, U.R_CTRL));
+        langRow.setPadding(U.px(this, U.SP16), 0, U.px(this, U.SP16), 0);
+        langRow.addView(U.text(this, "目标语言", U.T_BODY, U.SUB, false),
+                new LinearLayout.LayoutParams(0, WRAP, 1f));
+        langRow.addView(langLabel, new LinearLayout.LayoutParams(WRAP, WRAP));
+        TextView langArrow = U.text(this, "›", U.T_TITLE, U.SUB, false);
+        LinearLayout.LayoutParams lalp = new LinearLayout.LayoutParams(WRAP, WRAP);
+        lalp.leftMargin = U.px(this, U.SP4);
+        langRow.addView(langArrow, lalp);
         U.pressable(langRow);
         langRow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 int i = (AiConfig.langIndex(MainActivity.this) + 1) % AiConfig.LANGS.length;
                 AiConfig.setLangIndex(MainActivity.this, i);
-                langLabel.setText("目标语言：" + AiConfig.targetLangName(MainActivity.this));
+                langLabel.setText(AiConfig.targetLangName(MainActivity.this));
             }
         });
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(MATCH, U.px(this, 72));
-        llp.topMargin = U.px(this, 14);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(MATCH, U.px(this, 56));
+        llp.topMargin = U.px(this, U.SP8);
         col.addView(langRow, llp);
 
-        TextView save = button("保存设置", U.PINK, Color.WHITE);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, U.px(this, 66));
-        slp.topMargin = U.px(this, 18);
+        TextView save = U.primaryButton(this, "保存设置");
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, U.px(this, 58));
+        slp.topMargin = U.px(this, U.SP24);
         col.addView(save, slp);
         save.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2300,9 +2381,9 @@ public class MainActivity extends Activity {
             }
         });
 
-        TextView clear = button("清除 API Key", U.CARD, U.TXT);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, U.px(this, 60));
-        clp.topMargin = U.px(this, 10);
+        TextView clear = U.secondaryButton(this, "清除 API Key");
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, U.px(this, 52));
+        clp.topMargin = U.px(this, U.SP8);
         col.addView(clear, clp);
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2315,32 +2396,38 @@ public class MainActivity extends Activity {
         });
 
         TextView state = U.text(this, "当前状态：" + (AiConfig.hasKey(this) ? "已配置 Key" : "未配置 Key"),
-                16, U.SUB, false);
-        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        stlp.topMargin = U.px(this, 14);
+                U.T_MICRO, AiConfig.hasKey(this) ? U.OK : U.SUB, false);
+        state.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        stlp.topMargin = U.px(this, U.SP16);
         col.addView(state, stlp);
         return sv;
     }
 
-    private EditText aiField(LinearLayout col, String label, String value, int inputType) {
-        TextView t = U.text(this, label, 16, U.SUB, false);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        tlp.topMargin = U.px(this, 12);
-        col.addView(t, tlp);
+    private TextView aiSection(String title) {
+        TextView t = U.text(this, title, U.T_MICRO, U.SUB, false);
+        t.setPadding(U.px(this, U.SP8), 0, 0, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        lp.topMargin = U.px(this, U.SP20);
+        lp.bottomMargin = U.px(this, U.SP4);
+        t.setLayoutParams(lp);
+        return t;
+    }
 
+    private EditText aiField(LinearLayout col, String label, String value, int inputType) {
         EditText et = new EditText(this);
         et.setText(value);
         et.setHint(label);
         et.setHintTextColor(U.SUB);
         et.setTextColor(U.TXT);
         et.setGravity(Gravity.CENTER_VERTICAL);
-        et.setTextSize(TypedValue.COMPLEX_UNIT_PX, U.px(this, 17));
+        et.setTextSize(TypedValue.COMPLEX_UNIT_PX, U.px(this, U.T_CAPTION));
         et.setInputType(inputType);
         et.setSingleLine(true);
-        et.setBackground(U.round(this, U.CARD, 16));
-        et.setPadding(U.px(this, 16), 0, U.px(this, 16), 0);
+        et.setBackground(U.round(this, U.CARD, U.R_CTRL));
+        et.setPadding(U.px(this, U.SP16), 0, U.px(this, U.SP16), 0);
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(MATCH, U.px(this, 56));
-        elp.topMargin = U.px(this, 4);
+        elp.topMargin = U.px(this, U.SP8);
         col.addView(et, elp);
         return et;
     }
@@ -2365,13 +2452,13 @@ public class MainActivity extends Activity {
 
     private ListView tabList() {
         ListView lv = newListView();
-        lv.setPadding(0, U.px(this, 4), 0, U.px(this, 132));
+        lv.setPadding(0, U.px(this, U.SP4), 0, U.px(this, 128));
         return lv;
     }
 
     private ListView pushedList() {
         ListView lv = newListView();
-        lv.setPadding(0, U.px(this, 112), 0, U.px(this, 30));
+        lv.setPadding(0, U.px(this, 104), 0, U.px(this, U.SP24));
         return lv;
     }
 
@@ -2391,9 +2478,9 @@ public class MainActivity extends Activity {
     }
 
     private TextView newFooter() {
-        TextView t = U.text(this, "加载中…", 20, U.SUB, false);
+        TextView t = U.text(this, "加载中…", U.T_BODY, U.SUB, false);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(0, U.px(this, 14), 0, U.px(this, 14));
+        t.setPadding(0, U.px(this, U.SP16), 0, U.px(this, U.SP16));
         return t;
     }
 
@@ -2564,47 +2651,47 @@ public class MainActivity extends Activity {
 
         private View buildLargeCell() {
             FrameLayout wrap = new FrameLayout(MainActivity.this);
-            wrap.setPadding(U.px(MainActivity.this, 22), U.px(MainActivity.this, 7),
-                    U.px(MainActivity.this, 22), U.px(MainActivity.this, 7));
+            wrap.setPadding(U.px(MainActivity.this, U.PAGE), U.px(MainActivity.this, U.SP8),
+                    U.px(MainActivity.this, U.PAGE), U.px(MainActivity.this, U.SP8));
             wrap.setLayoutParams(new AbsListView.LayoutParams(MATCH, WRAP));
             U.pressable(wrap);
 
             LinearLayout card = new LinearLayout(MainActivity.this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(U.round(MainActivity.this, U.CARD, 20));
-            card.setPadding(U.px(MainActivity.this, 12), U.px(MainActivity.this, 12),
-                    U.px(MainActivity.this, 12), U.px(MainActivity.this, 14));
+            card.setBackground(U.round(MainActivity.this, U.CARD, U.R_CARD));
+            card.setPadding(U.px(MainActivity.this, U.SP12), U.px(MainActivity.this, U.SP12),
+                    U.px(MainActivity.this, U.SP12), U.px(MainActivity.this, U.SP12));
             wrap.addView(card, new FrameLayout.LayoutParams(MATCH, WRAP));
 
             FrameLayout box = new FrameLayout(MainActivity.this);
-            box.setBackground(U.round(MainActivity.this, U.CARD2, 14));
+            box.setBackground(U.round(MainActivity.this, U.CARD2, U.R_CTRL));
             box.setClipToOutline(true);
             ImageView cover = new ImageView(MainActivity.this);
             cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
             box.addView(cover, new FrameLayout.LayoutParams(MATCH, MATCH));
-            TextView dur = U.text(MainActivity.this, "", 16, Color.WHITE, false);
-            dur.setBackground(U.round(MainActivity.this, 0x99000000, 8));
-            dur.setPadding(U.px(MainActivity.this, 8), U.px(MainActivity.this, 2),
-                    U.px(MainActivity.this, 8), U.px(MainActivity.this, 2));
+            TextView dur = U.text(MainActivity.this, "", U.T_MICRO, Color.WHITE, false);
+            dur.setBackground(U.round(MainActivity.this, U.SCRIM, U.R_SMALL));
+            dur.setPadding(U.px(MainActivity.this, U.SP8), U.px(MainActivity.this, U.SP4),
+                    U.px(MainActivity.this, U.SP8), U.px(MainActivity.this, U.SP4));
             FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(WRAP, WRAP,
                     Gravity.BOTTOM | Gravity.END);
-            dlp.rightMargin = U.px(MainActivity.this, 9);
-            dlp.bottomMargin = U.px(MainActivity.this, 9);
+            dlp.rightMargin = U.px(MainActivity.this, U.SP8);
+            dlp.bottomMargin = U.px(MainActivity.this, U.SP8);
             box.addView(dur, dlp);
-            card.addView(box, new LinearLayout.LayoutParams(MATCH, U.px(MainActivity.this, 180)));
+            card.addView(box, new LinearLayout.LayoutParams(MATCH, U.px(MainActivity.this, 172)));
 
-            TextView title = U.text(MainActivity.this, "", 25, U.TXT, false);
+            TextView title = U.text(MainActivity.this, "", U.T_HEAD, U.TXT, false);
             title.setMaxLines(2);
             title.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-            tlp.topMargin = U.px(MainActivity.this, 10);
+            tlp.topMargin = U.px(MainActivity.this, U.SP12);
             card.addView(title, tlp);
 
-            TextView meta = U.text(MainActivity.this, "", 18, U.SUB, false);
+            TextView meta = U.text(MainActivity.this, "", U.T_CAPTION, U.SUB, false);
             meta.setSingleLine(true);
             meta.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-            mlp.topMargin = U.px(MainActivity.this, 6);
+            mlp.topMargin = U.px(MainActivity.this, U.SP4);
             card.addView(meta, mlp);
 
             Holder h = new Holder();
@@ -2618,44 +2705,44 @@ public class MainActivity extends Activity {
 
         private View buildCompactCell() {
             FrameLayout wrap = new FrameLayout(MainActivity.this);
-            wrap.setPadding(U.px(MainActivity.this, 22), U.px(MainActivity.this, 5),
-                    U.px(MainActivity.this, 22), U.px(MainActivity.this, 5));
+            wrap.setPadding(U.px(MainActivity.this, U.PAGE), U.px(MainActivity.this, U.SP4),
+                    U.px(MainActivity.this, U.PAGE), U.px(MainActivity.this, U.SP4));
             wrap.setLayoutParams(new AbsListView.LayoutParams(MATCH, WRAP));
             U.pressable(wrap);
 
             LinearLayout row = new LinearLayout(MainActivity.this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(U.round(MainActivity.this, U.CARD, 16));
-            row.setPadding(U.px(MainActivity.this, 10), U.px(MainActivity.this, 9),
-                    U.px(MainActivity.this, 12), U.px(MainActivity.this, 9));
+            row.setBackground(U.round(MainActivity.this, U.CARD, U.R_CARD));
+            row.setPadding(U.px(MainActivity.this, U.SP8), U.px(MainActivity.this, U.SP8),
+                    U.px(MainActivity.this, U.SP12), U.px(MainActivity.this, U.SP8));
             wrap.addView(row, new FrameLayout.LayoutParams(MATCH, WRAP));
 
             FrameLayout box = new FrameLayout(MainActivity.this);
-            box.setBackground(U.round(MainActivity.this, U.CARD2, 10));
+            box.setBackground(U.round(MainActivity.this, U.CARD2, U.R_SMALL));
             box.setClipToOutline(true);
             ImageView cover = new ImageView(MainActivity.this);
             cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
             box.addView(cover, new FrameLayout.LayoutParams(MATCH, MATCH));
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                    U.px(MainActivity.this, 142), U.px(MainActivity.this, 82));
-            blp.rightMargin = U.px(MainActivity.this, 12);
+                    U.px(MainActivity.this, 128), U.px(MainActivity.this, 74));
+            blp.rightMargin = U.px(MainActivity.this, U.SP12);
             row.addView(box, blp);
 
             LinearLayout texts = new LinearLayout(MainActivity.this);
             texts.setOrientation(LinearLayout.VERTICAL);
             row.addView(texts, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-            TextView title = U.text(MainActivity.this, "", 22, U.TXT, false);
+            TextView title = U.text(MainActivity.this, "", U.T_BODY, U.TXT, false);
             title.setMaxLines(2);
             title.setEllipsize(TextUtils.TruncateAt.END);
             texts.addView(title);
 
-            TextView meta = U.text(MainActivity.this, "", 17, U.SUB, false);
+            TextView meta = U.text(MainActivity.this, "", U.T_MICRO, U.SUB, false);
             meta.setSingleLine(true);
             meta.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-            mlp.topMargin = U.px(MainActivity.this, 6);
+            mlp.topMargin = U.px(MainActivity.this, U.SP4);
             texts.addView(meta, mlp);
 
             Holder h = new Holder();
@@ -2757,9 +2844,10 @@ public class MainActivity extends Activity {
     // ---------------- 登录 ----------------
 
     private TextView button(String text, int bg, int fg) {
-        TextView b = U.text(this, text, 24, fg, true);
+        TextView b = U.text(this, text, U.T_BODY, fg, true);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(U.round(this, bg, 18));
+        b.setSingleLine(true);
+        b.setBackground(U.round(this, bg, U.R_PILL));
         b.setClickable(true);
         U.pressable(b);
         return b;
@@ -2769,22 +2857,23 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
-        col.setPadding(U.px(this, 56), U.px(this, 130), U.px(this, 56), U.px(this, 30));
+        col.setPadding(U.px(this, 56), U.px(this, 120),
+                U.px(this, 56), U.px(this, U.SP32));
         col.setBackgroundColor(U.BG);
 
-        TextView d = U.text(this, desc, 25, U.TXT, false);
+        TextView d = U.text(this, desc, U.T_SUB, U.TXT, false);
         d.setGravity(Gravity.CENTER);
         col.addView(d);
 
-        TextView b = button(btn, U.PINK, Color.WHITE);
+        TextView b = U.primaryButton(this, btn);
         b.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 showLogin();
             }
         });
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(MATCH, U.px(this, 66));
-        blp.topMargin = U.px(this, 24);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(MATCH, U.px(this, 60));
+        blp.topMargin = U.px(this, U.SP24);
         col.addView(b, blp);
 
         push(col, "提示", null);
@@ -2794,26 +2883,27 @@ public class MainActivity extends Activity {
         final LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(U.px(this, 40), U.px(this, 116), U.px(this, 40), U.px(this, 16));
+        col.setPadding(U.px(this, U.PAGE), U.px(this, 104),
+                U.px(this, U.PAGE), U.px(this, U.SP16));
         col.setBackgroundColor(U.BG);
 
         final ImageView qr = new ImageView(this);
         qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        qr.setBackground(U.round(this, Color.WHITE, 18));
-        int pad = U.px(this, 12);
+        qr.setBackground(U.round(this, Color.WHITE, U.R_CARD));
+        int pad = U.px(this, U.SP12);
         qr.setPadding(pad, pad, pad, pad);
-        col.addView(qr, new LinearLayout.LayoutParams(U.px(this, 250), U.px(this, 250)));
+        col.addView(qr, new LinearLayout.LayoutParams(U.px(this, 240), U.px(this, 240)));
 
-        final TextView status = U.text(this, "二维码加载中…", 21, U.TXT, false);
+        final TextView status = U.text(this, "二维码加载中…", U.T_BODY, U.TXT, false);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        slp.topMargin = U.px(this, 8);
+        slp.topMargin = U.px(this, U.SP8);
         col.addView(status, slp);
 
-        final TextView refresh = button("刷新二维码", U.CARD, U.TXT);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(WRAP, U.px(this, 50));
-        rlp.topMargin = U.px(this, 8);
-        refresh.setPadding(U.px(this, 36), 0, U.px(this, 36), 0);
+        final TextView refresh = U.secondaryButton(this, "刷新二维码");
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(WRAP, U.px(this, 52));
+        rlp.topMargin = U.px(this, U.SP8);
+        refresh.setPadding(U.px(this, U.SP32), 0, U.px(this, U.SP32), 0);
         refresh.setVisibility(View.GONE);
         col.addView(refresh, rlp);
 

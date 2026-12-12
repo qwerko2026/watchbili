@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0B0B10</color>
+    <!-- 与 U.java 语义色板保持一致，供系统窗口与主题使用 -->
+    <color name="bg">#111214</color>
+    <color name="surface">#1C1E22</color>
+    <color name="surface2">#272A2F</color>
+    <color name="line">#32363C</color>
     <color name="pink">#FB7299</color>
+    <color name="text">#F3F4F6</color>
+    <color name="textSecondary">#9AA1A9</color>
 </resources>

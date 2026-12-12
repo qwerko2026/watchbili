@@ -34,7 +34,7 @@ Write-Host '[2/7] aapt2 link'
 & "$bt\aapt2.exe" link -o "$out\base.apk" -I $androidJar `
     --manifest (Join-Path $app 'AndroidManifest.xml') `
     -R "$out\res.zip" --java "$out\gen" --auto-add-overlay `
-    --min-sdk-version 26 --target-sdk-version 34 --version-code 16 --version-name 1.8.0
+    --min-sdk-version 26 --target-sdk-version 34 --version-code 17 --version-name 1.9.0
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '[3/7] javac'
@@ -90,7 +90,7 @@ if (!(Test-Path $ks)) {
         -dname 'CN=WatchBili, OU=Personal, O=Personal, L=Beijing, ST=Beijing, C=CN'
     if ($LASTEXITCODE -ne 0) { throw 'keytool failed' }
 }
-$apk = Join-Path $out 'WatchBili-1.8.0.apk'
+$apk = Join-Path $out 'WatchBili-1.9.0.apk'
 & "$bt\apksigner.bat" sign --ks $ks --ks-key-alias watchbili `
     --ks-pass "pass:$ksPass" --key-pass "pass:$ksPass" `
     --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true `
@@ -103,6 +103,6 @@ Write-Host '[7/7] verify'
 
 $final = Join-Path $src 'build'
 New-Item -ItemType Directory -Force -Path $final | Out-Null
-Copy-Item $apk (Join-Path $final 'WatchBili-1.8.0.apk') -Force
+Copy-Item $apk (Join-Path $final 'WatchBili-1.9.0.apk') -Force
 Copy-Item $ks (Join-Path $src 'watchbili.jks') -Force
-Get-Item (Join-Path $final 'WatchBili-1.8.0.apk') | Select-Object FullName, Length | Format-List
+Get-Item (Join-Path $final 'WatchBili-1.9.0.apk') | Select-Object FullName, Length | Format-List

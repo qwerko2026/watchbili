@@ -10,5 +10,11 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorControlNormal">@color/textSecondary</item>
+        <item name="android:colorControlActivated">@color/pink</item>
+        <item name="android:colorControlHighlight">@color/surface2</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/textSecondary</item>
+        <item name="android:textColorHint">@color/textSecondary</item>
     </style>
 </resources>

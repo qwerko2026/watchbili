@@ -62,7 +62,6 @@ public class PlayerActivity extends Activity {
     private TextView loadTv;
     private TextView bufferTv;
     private TextView titleTv;
-    private TextView qBadge;
     private SeekBar seek;
     private SeekBar volSeek;
     private TextView volPct;
@@ -251,43 +250,37 @@ public class PlayerActivity extends Activity {
         topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(U.px(this, 64), U.px(this, 36), U.px(this, 36), 0);
+        topBar.setPadding(U.px(this, 52), U.px(this, 30), U.px(this, 30), 0);
         topBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0xE6000000, 0x00000000}));
-        controls.addView(topBar, new FrameLayout.LayoutParams(MATCH, U.px(this, 120), Gravity.TOP));
+        controls.addView(topBar, new FrameLayout.LayoutParams(MATCH, U.px(this, 104), Gravity.TOP));
 
-        TextView back = U.text(this, "‹", 50, Color.WHITE, false);
-        back.setGravity(Gravity.CENTER);
-        U.pressable(back);
+        TextView back = U.iconButton(this, "‹", 50);
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        topBar.addView(back, new LinearLayout.LayoutParams(U.px(this, 66), U.px(this, 66)));
+        topBar.addView(back, new LinearLayout.LayoutParams(U.px(this, 64), U.px(this, 64)));
 
-        titleTv = U.text(this, title, 23, Color.WHITE, false);
+        titleTv = U.text(this, title, U.T_BODY, Color.WHITE, false);
         titleTv.setSingleLine(true);
         titleTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        tlp.leftMargin = U.px(this, 6);
+        tlp.leftMargin = U.px(this, U.SP8);
         topBar.addView(titleTv, tlp);
 
-        qBadge = U.text(this, quality >= 32 ? "480P" : "360P", 16, U.PINK, false);
-        qBadge.setPadding(U.px(this, 12), U.px(this, 5), U.px(this, 12), U.px(this, 5));
-        qBadge.setBackground(U.round(this, 0x33FB7299, 10));
-        topBar.addView(qBadge, new LinearLayout.LayoutParams(WRAP, WRAP));
-
-        // 循环模式入口：直接放在播放页顶栏，点按即可切换
-        loopBtn = U.text(this, loopLabel(), 16, U.BLUE, false);
+        // 循环模式入口：直接放在播放页顶栏，点按即可切换；清晰度只在下方 chip 中出现一次
+        loopBtn = U.text(this, loopLabel(), U.T_MICRO, U.BLUE, false);
         loopBtn.setGravity(Gravity.CENTER);
         loopBtn.setSingleLine(true);
-        loopBtn.setPadding(U.px(this, 12), U.px(this, 5), U.px(this, 12), U.px(this, 5));
-        loopBtn.setBackground(U.round(this, 0x3300AEEC, 10));
+        loopBtn.setPadding(U.px(this, U.SP12), U.px(this, U.SP4),
+                U.px(this, U.SP12), U.px(this, U.SP4));
+        loopBtn.setBackground(U.round(this, U.BLUE_SOFT, U.R_PILL));
         U.pressable(loopBtn);
         LinearLayout.LayoutParams loopLp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        loopLp.leftMargin = U.px(this, 8);
+        loopLp.leftMargin = U.px(this, U.SP8);
         topBar.addView(loopBtn, loopLp);
         loopBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -300,7 +293,7 @@ public class PlayerActivity extends Activity {
             }
         });
 
-        playBtn = U.text(this, "暂停", 22, Color.WHITE, true);
+        playBtn = U.text(this, "暂停", U.T_BODY, Color.WHITE, true);
         playBtn.setGravity(Gravity.CENTER);
         playBtn.setBackground(U.oval(this, 0xE6FB7299));
         U.pressable(playBtn);
@@ -310,17 +303,17 @@ public class PlayerActivity extends Activity {
                 togglePlay();
             }
         });
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(U.px(this, 100), U.px(this, 100), Gravity.CENTER);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(U.px(this, 92), U.px(this, 92), Gravity.CENTER);
         controls.addView(playBtn, plp);
 
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.VERTICAL);
-        bottomBar.setPadding(U.px(this, 64), U.px(this, 12), U.px(this, 64), U.px(this, 46));
+        bottomBar.setPadding(U.px(this, 46), U.px(this, U.SP12), U.px(this, 46), U.px(this, 40));
         bottomBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0xE6000000, 0x00000000}));
         controls.addView(bottomBar, new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM));
 
-        timeTv = U.text(this, "00:00 / 00:00", 19, U.SUB, false);
+        timeTv = U.text(this, "00:00 / 00:00", U.T_CAPTION, U.SUB, false);
         timeTv.setGravity(Gravity.CENTER);
         bottomBar.addView(timeTv);
 
@@ -329,15 +322,15 @@ public class PlayerActivity extends Activity {
         seek.setPadding(0, 0, 0, 0);
         seek.setProgressTintList(ColorStateList.valueOf(U.PINK));
         seek.setThumbTintList(ColorStateList.valueOf(U.PINK));
-        seek.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF3A3A46));
+        seek.setProgressBackgroundTintList(ColorStateList.valueOf(U.LINE));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, U.px(this, 38));
-        slp.topMargin = U.px(this, 2);
+        slp.topMargin = U.px(this, U.SP4);
         bottomBar.addView(seek, slp);
 
         LinearLayout tools = new LinearLayout(this);
         tools.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(MATCH, U.px(this, 54));
-        mlp.topMargin = U.px(this, 4);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(MATCH, U.px(this, 50));
+        mlp.topMargin = U.px(this, U.SP4);
         bottomBar.addView(tools, mlp);
 
         danmakuBtn = chip(danmakuOn ? "弹幕开" : "弹幕关");
@@ -380,25 +373,27 @@ public class PlayerActivity extends Activity {
         volSeek.setPadding(0, 0, 0, 0);
         volSeek.setProgressTintList(ColorStateList.valueOf(U.BLUE));
         volSeek.setThumbTintList(ColorStateList.valueOf(U.BLUE));
-        volSeek.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF3A3A46));
+        volSeek.setProgressBackgroundTintList(ColorStateList.valueOf(U.LINE));
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, U.px(this, 38), 1f);
-        vlp.leftMargin = U.px(this, 10);
+        vlp.leftMargin = U.px(this, U.SP12);
         volumeRow.addView(volSeek, vlp);
 
-        volPct = U.text(this, "50%", 17, U.SUB, false);
+        volPct = U.text(this, "50%", U.T_CAPTION, U.SUB, false);
         volPct.setGravity(Gravity.END);
-        volumeRow.addView(volPct, new LinearLayout.LayoutParams(U.px(this, 50), WRAP));
+        volumeRow.addView(volPct, new LinearLayout.LayoutParams(U.px(this, 54), WRAP));
 
-        loadTv = U.text(this, "加载中…", 22, Color.WHITE, false);
+        loadTv = U.text(this, "加载中…", U.T_BODY, Color.WHITE, false);
         loadTv.setGravity(Gravity.CENTER);
-        loadTv.setPadding(U.px(this, 20), U.px(this, 12), U.px(this, 20), U.px(this, 12));
-        loadTv.setBackground(U.round(this, 0xCC000000, 16));
+        loadTv.setPadding(U.px(this, U.SP20), U.px(this, U.SP12),
+                U.px(this, U.SP20), U.px(this, U.SP12));
+        loadTv.setBackground(U.round(this, 0xCC000000, U.R_CARD));
         controls.addView(loadTv, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
 
-        bufferTv = U.text(this, "缓冲中…", 18, Color.WHITE, false);
+        bufferTv = U.text(this, "缓冲中…", U.T_MICRO, Color.WHITE, false);
         bufferTv.setGravity(Gravity.CENTER);
-        bufferTv.setPadding(U.px(this, 16), U.px(this, 8), U.px(this, 16), U.px(this, 8));
-        bufferTv.setBackground(U.round(this, 0xCC000000, 12));
+        bufferTv.setPadding(U.px(this, U.SP16), U.px(this, U.SP8),
+                U.px(this, U.SP16), U.px(this, U.SP8));
+        bufferTv.setBackground(U.round(this, 0xCC000000, U.R_CTRL));
         bufferTv.setVisibility(View.GONE);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER);
         blp.topMargin = U.px(this, 170);
@@ -519,10 +514,10 @@ public class PlayerActivity extends Activity {
     }
 
     private TextView chip(String text) {
-        TextView t = U.text(this, text, 16, Color.WHITE, false);
+        TextView t = U.text(this, text, U.T_MICRO, Color.WHITE, false);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
-        t.setBackground(U.round(this, U.CARD2, 15));
+        t.setBackground(U.round(this, U.CARD2, U.R_PILL));
         t.setClickable(true);
         U.pressable(t);
         return t;
@@ -534,14 +529,13 @@ public class PlayerActivity extends Activity {
         speedBtn.setText(speedLabel());
         qualityBtn.setText(quality >= 32 ? "480P" : "360P");
         scaleBtn.setText(fitMode ? "适应" : "裁切");
-        qBadge.setText(quality >= 32 ? "480P" : "360P");
         if (loopBtn != null) loopBtn.setText(loopLabel());
     }
 
     private String loopLabel() {
-        if (loopMode == 1) return "单曲";
-        if (loopMode == 2) return "列表";
-        return "不循环";
+        if (loopMode == 1) return "↻ 单曲";
+        if (loopMode == 2) return "↻ 列表";
+        return "↻ 不循环";
     }
 
     private String loopName() {
